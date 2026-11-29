@@ -156,7 +156,7 @@ export function GuestOrderActionModal({
                   : "Deliver Food Elsewhere"}
               </h3>
               <p
-                className="text-sm font-normal tabular-nums"
+                className="text-xs font-normal tabular-nums truncate"
                 style={{ color: "var(--guest-muted)" }}
               >
                 Order #{orderNumber}
@@ -178,7 +178,8 @@ export function GuestOrderActionModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="p-4 space-y-4 overflow-y-auto">
+        <form onSubmit={handleSubmit} noValidate className="flex-1 flex flex-col min-h-0">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {error && (
             <div
               role="alert"
@@ -390,9 +391,14 @@ export function GuestOrderActionModal({
             </>
           )}
 
+          </div>
+
           <div
-            className="pt-4 flex items-center justify-end gap-3"
-            style={{ borderTop: "1px solid var(--guest-border)" }}
+            className="shrink-0 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-end gap-3"
+            style={{
+              backgroundColor: "var(--guest-surface-raised)",
+              borderTop: "1px solid var(--guest-border)",
+            }}
           >
             <button
               type="button"

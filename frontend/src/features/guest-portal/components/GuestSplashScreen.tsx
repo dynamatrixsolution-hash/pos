@@ -20,14 +20,21 @@ export function GuestSplashScreen({
     if (typeof window === "undefined") return;
     const key = `restroinn_splash_shown_${publicCode}`;
     try {
-      if (sessionStorage.getItem(key)) return;
-      sessionStorage.setItem(key, "1");
+      if (sessionStorage.getItem(key)) {
+        setVisible(false);
+        return;
+      }
     } catch {
       // proceed
     }
 
     setVisible(true);
-    const timer = setTimeout(() => setVisible(false), 1050);
+    const timer = setTimeout(() => {
+      try {
+        sessionStorage.setItem(key, "1");
+      } catch {}
+      setVisible(false);
+    }, 1050);
     return () => clearTimeout(timer);
   }, [publicCode]);
 

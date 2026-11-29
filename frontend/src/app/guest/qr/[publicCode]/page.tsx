@@ -2405,60 +2405,66 @@ export default function GuestQrPortalPage() {
               </button>
             </div>
           </div>
-
-          {/* Sub-strip ONLY when Table is unsettled/settling or verified host actions */}
-          {(!isRoomQr && (isTableWaitingForSettlement || isVerified)) && (
-            <div className="mt-2 pt-2 border-t border-[#EEE7DD] flex items-center justify-between gap-2 text-xs">
-              {isVerified ? (
-                <div className="flex items-center justify-between w-full gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs text-[#292320] font-medium min-w-0">
-                    <ShieldCheck className="w-4 h-4 text-[#28634B] shrink-0" />
-                    <span className="truncate">Table {qrLocation.table?.tableNumber} Active</span>
-                    {tablePin && (
-                      <span className="px-1.5 py-0.5 rounded bg-[#FAF6F0] text-[#6B2837] border border-[#EEE7DD] font-mono font-bold text-xs shrink-0">
-                        PIN: {tablePin}
-                      </span>
-                    )}
-                  </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setShowGroupShareModal(true)}
-                      className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-md bg-[#6B2837] text-[#FFFCF7] font-bold text-xs hover:bg-[#541E2A] transition cursor-pointer"
-                    >
-                      <Users className="w-3.5 h-3.5" />
-                      <span>Invite</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between w-full gap-2">
-                  <span className="text-[#946000] font-semibold text-xs flex items-center gap-1.5 min-w-0">
-                    <Clock className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Previous bill not settled yet</span>
-                  </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={handleAlertStaffTurnover}
-                      disabled={sendingTurnoverAlert || tableAlertSent}
-                      className="min-h-[36px] px-2.5 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] text-[#292320] font-semibold text-xs cursor-pointer disabled:opacity-60"
-                    >
-                      {tableAlertSent ? "Staff Alerted" : "Call Service"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleRefreshTableStatus}
-                      className="min-h-[36px] px-2.5 rounded-md bg-[#6B2837] text-[#FFFCF7] font-semibold text-xs cursor-pointer"
-                    >
-                      Reload
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
         </header>
+
+        {/* Sub-strip (non-sticky so header stays compact and sticky category pills never collide) */}
+        {(!isRoomQr && (isTableWaitingForSettlement || isVerified)) && (
+          <div
+            className="px-4 py-2 flex items-center justify-between gap-2 text-xs"
+            style={{
+              backgroundColor: "var(--guest-surface)",
+              borderBottom: "1px solid var(--guest-border)",
+            }}
+          >
+            {isVerified ? (
+              <div className="flex items-center justify-between w-full gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs text-[#292320] font-medium min-w-0">
+                  <ShieldCheck className="w-4 h-4 text-[#28634B] shrink-0" />
+                  <span className="truncate">Table {qrLocation.table?.tableNumber} Active</span>
+                  {tablePin && (
+                    <span className="px-2 py-0.5 rounded bg-[#FAF6F0] text-[#6B2837] border border-[#D8CEC1] font-mono font-bold text-xs shrink-0 whitespace-nowrap">
+                      PIN: {tablePin}
+                    </span>
+                  )}
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowGroupShareModal(true)}
+                    className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-md bg-[#6B2837] text-[#FFFCF7] font-bold text-xs hover:bg-[#541E2A] transition cursor-pointer whitespace-nowrap"
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    <span>Invite</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between w-full gap-2">
+                <span className="text-[#946000] font-semibold text-xs flex items-center gap-1.5 min-w-0">
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Previous bill not settled yet</span>
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleAlertStaffTurnover}
+                    disabled={sendingTurnoverAlert || tableAlertSent}
+                    className="min-h-[36px] px-2.5 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] text-[#292320] font-semibold text-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                  >
+                    {tableAlertSent ? "Staff Alerted" : "Call Service"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRefreshTableStatus}
+                    className="min-h-[36px] px-2.5 rounded-md bg-[#6B2837] text-[#FFFCF7] font-semibold text-xs cursor-pointer whitespace-nowrap"
+                  >
+                    Reload
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Floating Live Kitchen / Offer Push Alert (does NOT shift page body; supports optional Offer Banner image) */}
         {liveStatusAlert && (
@@ -3030,12 +3036,12 @@ export default function GuestQrPortalPage() {
              ========================================================= */}
           {activeTab === "TRACKER" && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-extrabold text-[#1E1B18]">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-base font-extrabold text-[#292320]">
                     Live Kitchen Order Tracker
                   </h2>
-                  <p className="text-xs text-[#6E655F]">
+                  <p className="text-xs text-[#71675E] mt-0.5">
                     Real-time status from waiter confirmation to your {isRoomQr ? "room" : "table"}
                   </p>
                 </div>
@@ -3047,7 +3053,7 @@ export default function GuestQrPortalPage() {
                       void fetchSavedChannelOrders(false);
                     }}
                     disabled={refreshingData}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#FFFCF7] border border-[#D8CEC1] text-xs font-bold text-[#6B2837] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg bg-[#FFFCF7] border border-[#D8CEC1] text-xs font-bold text-[#6B2837] cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${refreshingData ? "animate-spin" : ""}`} />
                     Refresh
@@ -3113,59 +3119,59 @@ export default function GuestQrPortalPage() {
                     return (
                       <div
                         key={order.id}
-                        className="bg-[#FFFCF7] rounded-2xl p-4 border border-[#E6DEC8] shadow-sm space-y-4"
+                        className="bg-[#FFFCF7] rounded-lg p-4 border border-[#D8CEC1] space-y-4"
                       >
-                        <div className="flex items-center justify-between border-b border-[#F0EAE0] pb-2.5">
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-xs font-extrabold text-[#6B2837] tabular-nums">
-                                Order #{order.orderNumber}
-                              </span>
-                              <span className="px-1.5 py-0.5 rounded bg-[#F7F3EC] border border-[#D8CEC1] text-[10px] font-bold text-[#292320]">
-                                {order.orderType === "DELIVERY"
-                                  ? "Delivery"
-                                  : order.orderType === "TAKEAWAY"
-                                  ? "Takeaway"
-                                  : order.orderType === "ROOM_SERVICE"
-                                  ? "Room Service"
-                                  : "Dine-In"}
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-[#6E655F]">
-                              Placed {new Date(order.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                            </p>
+                        <div className="border-b border-[#EEE7DD] pb-3 space-y-2">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="text-xs font-extrabold text-[#6B2837] tabular-nums truncate min-w-0">
+                              Order #{order.orderNumber}
+                            </span>
+                            <span className="text-xs text-[#71675E] tabular-nums shrink-0 whitespace-nowrap">
+                              {new Date(order.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                            </span>
                           </div>
-                          <span
-                            className={`px-2.5 py-1 rounded-md text-[11px] font-bold border ${
-                              stage === "REJECTED"
-                                ? "bg-[#FDF2F2] text-[#8A1F2D] border-[#E5B8B8]"
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="px-2 py-0.5 rounded-md bg-[#F7F3EC] border border-[#D8CEC1] text-xs font-semibold text-[#292320] whitespace-nowrap">
+                              {order.orderType === "DELIVERY"
+                                ? "Delivery"
+                                : order.orderType === "TAKEAWAY"
+                                ? "Takeaway"
+                                : order.orderType === "ROOM_SERVICE"
+                                ? "Room Service"
+                                : "Dine-In"}
+                            </span>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-md text-xs font-bold border whitespace-nowrap ${
+                                stage === "REJECTED"
+                                  ? "bg-[#FDF2F2] text-[#8A1F2D] border-[#E5B8B8]"
+                                  : stage === "SERVED"
+                                  ? "bg-[#F1F7F4] text-[#28634B] border-[#C3DED0]"
+                                  : order.isOutForDelivery
+                                  ? "bg-[#EDF4F9] text-[#315F85] border-[#B8D2E6]"
+                                  : order.isPendingApproval
+                                  ? "bg-[#FDF5E7] text-[#946000] border-[#EDD7AD]"
+                                  : stage === "ON_ITS_WAY"
+                                  ? "bg-[#FDF5E7] text-[#946000] border-[#EDD7AD]"
+                                  : "bg-[#F7F3EC] text-[#6B2837] border-[#D8CEC1]"
+                              }`}
+                            >
+                              {stage === "REJECTED"
+                                ? "Cancelled"
                                 : stage === "SERVED"
-                                ? "bg-[#F1F7F4] text-[#28634B] border-[#C3DED0]"
+                                ? order.orderType === "DELIVERY"
+                                  ? "Delivered"
+                                  : "Served / Completed"
                                 : order.isOutForDelivery
-                                ? "bg-[#EDF4F9] text-[#315F85] border-[#B8D2E6]"
+                                ? `Out for Delivery${order.riderName ? ` (${order.riderName})` : ""}`
                                 : order.isPendingApproval
-                                ? "bg-[#FDF5E7] text-[#946000] border-[#EDD7AD]"
-                                : stage === "ON_ITS_WAY"
-                                ? "bg-[#FDF5E7] text-[#946000] border-[#EDD7AD]"
-                                : "bg-[#F7F3EC] text-[#6B2837] border-[#D8CEC1]"
-                            }`}
-                          >
-                            {stage === "REJECTED"
-                              ? "Cancelled"
-                              : stage === "SERVED"
-                              ? order.orderType === "DELIVERY"
-                                ? "Delivered"
-                                : "Served / Completed"
-                              : order.isOutForDelivery
-                              ? `Out for Delivery${order.riderName ? ` (${order.riderName})` : ""}`
-                              : order.isPendingApproval
-                              ? "Awaiting Confirmation"
-                              : stage === "ORDER_RECEIVED"
-                              ? "Order Received"
-                              : stage === "COOKING"
-                              ? "Cooking in Kitchen"
-                              : "Ready"}
-                          </span>
+                                ? "Awaiting Confirmation"
+                                : stage === "ORDER_RECEIVED"
+                                ? "Order Received"
+                                : stage === "COOKING"
+                                ? "Cooking in Kitchen"
+                                : "Ready"}
+                            </span>
+                          </div>
                         </div>
 
                         {/* 3-Step Visual Progress Bar */}
@@ -3177,18 +3183,18 @@ export default function GuestQrPortalPage() {
                                 <div
                                   className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
                                     stepIndex >= 1
-                                      ? "bg-[#6B2837] text-white"
-                                      : "bg-[#F0EAE0] text-[#8C827A]"
+                                      ? "bg-[#6B2837] text-[#FFFCF7]"
+                                      : "bg-[#EEE7DD] text-[#71675E]"
                                   }`}
                                 >
                                   1
                                 </div>
-                                <span className="text-[11px] font-bold mt-1 text-[#1E1B18]">
-                                  Order Received
+                                <span className="text-xs font-bold mt-1.5 text-[#292320] leading-tight">
+                                  Received
                                 </span>
-                                <span className="text-[10px] text-[#6E655F]">
+                                <span className="text-xs text-[#71675E] leading-tight mt-0.5">
                                   {order.acceptanceStatus === "OPEN"
-                                    ? "Awaiting Waiter"
+                                    ? "Pending"
                                     : "Confirmed"}
                                 </span>
                               </div>
@@ -3198,16 +3204,16 @@ export default function GuestQrPortalPage() {
                                 <div
                                   className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
                                     stepIndex >= 2
-                                      ? "bg-[#A77B38] text-white"
-                                      : "bg-[#F0EAE0] text-[#8C827A]"
+                                      ? "bg-[#946000] text-[#FFFCF7]"
+                                      : "bg-[#EEE7DD] text-[#71675E]"
                                   }`}
                                 >
                                   2
                                 </div>
-                                <span className="text-[11px] font-bold mt-1 text-[#1E1B18]">
+                                <span className="text-xs font-bold mt-1.5 text-[#292320] leading-tight">
                                   Cooking
                                 </span>
-                                <span className="text-[10px] text-[#6E655F]">Kitchen Station</span>
+                                <span className="text-xs text-[#71675E] leading-tight mt-0.5">Kitchen</span>
                               </div>
 
                               {/* Step 3 */}
@@ -3215,22 +3221,22 @@ export default function GuestQrPortalPage() {
                                 <div
                                   className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
                                     stepIndex >= 3
-                                      ? "bg-emerald-700 text-white"
-                                      : "bg-[#F0EAE0] text-[#8C827A]"
+                                      ? "bg-[#28634B] text-[#FFFCF7]"
+                                      : "bg-[#EEE7DD] text-[#71675E]"
                                   }`}
                                 >
                                   3
                                 </div>
-                                <span className="text-[11px] font-bold mt-1 text-[#1E1B18]">
+                                <span className="text-xs font-bold mt-1.5 text-[#292320] leading-tight">
                                   {stage === "SERVED" ? "Served" : "On Its Way"}
                                 </span>
-                                <span className="text-[10px] text-[#6E655F]">
-                                  {isRoomQr ? "Room Delivery" : "Table Service"}
+                                <span className="text-xs text-[#71675E] leading-tight mt-0.5">
+                                  {isRoomQr ? "Room" : "Table"}
                                 </span>
                               </div>
                             </div>
 
-                            <div className="mt-2.5 h-1.5 w-full bg-[#F0EAE0] rounded-sm overflow-hidden">
+                            <div className="mt-3 h-1.5 w-full bg-[#EEE7DD] rounded-sm overflow-hidden">
                               <div
                                 className="h-full bg-[#6B2837] transition-all duration-300"
                                 style={{
@@ -3247,9 +3253,9 @@ export default function GuestQrPortalPage() {
                           {(order.rounds || []).map((round) => (
                             <div
                               key={round.id}
-                              className="bg-[#FAF6F0] rounded-xl p-2.5 border border-[#E6DEC8] space-y-1.5"
+                              className="bg-[#F7F3EC] rounded-lg p-3 border border-[#EEE7DD] space-y-1.5"
                             >
-                              <div className="text-[10px] font-bold uppercase tracking-wider text-[#6E655F]">
+                              <div className="text-xs font-bold uppercase tracking-wider text-[#71675E]">
                                 Round #{round.roundNumber}
                               </div>
                               {round.lines.map((line) => (
@@ -3257,13 +3263,13 @@ export default function GuestQrPortalPage() {
                                   key={line.id}
                                   className="flex items-start justify-between text-xs gap-2"
                                 >
-                                  <div>
-                                    <span className="font-bold text-[#1E1B18]">
+                                  <div className="min-w-0">
+                                    <span className="font-bold text-[#292320]">
                                       {line.quantity}× {line.itemName}
                                     </span>
                                     {Array.isArray(line.appliedModifiers) &&
                                       line.appliedModifiers.length > 0 && (
-                                        <p className="text-[11px] text-[#6E655F]">
+                                        <p className="text-xs text-[#71675E] mt-0.5">
                                           +{" "}
                                           {line.appliedModifiers
                                             .map((m) => m.optionName)
@@ -3271,7 +3277,7 @@ export default function GuestQrPortalPage() {
                                         </p>
                                       )}
                                   </div>
-                                  <span className="font-semibold text-[#1E1B18] shrink-0">
+                                  <span className="font-semibold text-[#292320] tabular-nums shrink-0">
                                     {formatNPR(line.total)}
                                   </span>
                                 </div>
@@ -3280,8 +3286,8 @@ export default function GuestQrPortalPage() {
                           ))}
                         </div>
 
-                        <div className="flex items-center justify-between pt-2 border-t border-[#F0EAE0] text-xs">
-                          <span className="font-semibold text-[#6E655F]">Order Total (incl. tax)</span>
+                        <div className="flex items-center justify-between pt-2 border-t border-[#EEE7DD] text-xs">
+                          <span className="font-semibold text-[#71675E]">Order Total (incl. tax)</span>
                           <span className="text-sm font-extrabold text-[#6B2837] tabular-nums">
                             {formatNPR(order.totalAmount)}
                           </span>
@@ -3289,7 +3295,7 @@ export default function GuestQrPortalPage() {
 
                         {/* Customer Lifecycle Actions: Pack Takeaway, Deliver Elsewhere, Cancel / Refund */}
                         {stage !== "REJECTED" && (
-                          <div className="pt-2 border-t border-[#F0EAE0] flex flex-wrap items-center gap-1.5">
+                          <div className="pt-3 border-t border-[#EEE7DD] grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                             {sessionToken && order.orderType === "DINE_IN" && (
                               <>
                                 <button
@@ -3298,10 +3304,10 @@ export default function GuestQrPortalPage() {
                                     setActionError(null);
                                     setOrderActionModal({ mode: "PACK_TAKEAWAY", order });
                                   }}
-                                  className="h-8 px-2.5 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] hover:bg-[#EEE7DD] text-[11px] font-semibold text-[#292320] inline-flex items-center gap-1 cursor-pointer"
+                                  className="min-h-[44px] px-3 rounded-lg border border-[#D8CEC1] bg-[#F7F3EC] hover:bg-[#EEE7DD] text-xs font-semibold text-[#292320] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                                 >
-                                  <ShoppingBag className="w-3 h-3 text-[#6B2837]" />
-                                  <span>Pack Takeaway</span>
+                                  <ShoppingBag className="w-3.5 h-3.5 text-[#6B2837] shrink-0" />
+                                  <span className="truncate">Pack Takeaway</span>
                                 </button>
                                 <button
                                   type="button"
@@ -3309,10 +3315,10 @@ export default function GuestQrPortalPage() {
                                     setActionError(null);
                                     setOrderActionModal({ mode: "REQUEST_DELIVERY", order });
                                   }}
-                                  className="h-8 px-2.5 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] hover:bg-[#EEE7DD] text-[11px] font-semibold text-[#292320] inline-flex items-center gap-1 cursor-pointer"
+                                  className="min-h-[44px] px-3 rounded-lg border border-[#D8CEC1] bg-[#F7F3EC] hover:bg-[#EEE7DD] text-xs font-semibold text-[#292320] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                                 >
-                                  <Truck className="w-3 h-3 text-[#6B2837]" />
-                                  <span>Deliver Elsewhere</span>
+                                  <Truck className="w-3.5 h-3.5 text-[#6B2837] shrink-0" />
+                                  <span className="truncate">Deliver Elsewhere</span>
                                 </button>
                               </>
                             )}
@@ -3322,9 +3328,9 @@ export default function GuestQrPortalPage() {
                                 setActionError(null);
                                 setOrderActionModal({ mode: "CANCEL", order });
                               }}
-                              className="h-8 px-2.5 rounded-md border border-[#E5B8B8] bg-[#FDF2F2] hover:bg-[#FCE6E6] text-[11px] font-semibold text-[#8A1F2D] inline-flex items-center gap-1 cursor-pointer ml-auto"
+                              className="col-span-2 sm:col-span-1 sm:ml-auto min-h-[44px] px-3 rounded-lg border border-[#E5B8B8] bg-[#FDF2F2] hover:bg-[#FCE6E6] text-xs font-semibold text-[#8A1F2D] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                             >
-                              <Ban className="w-3 h-3" />
+                              <Ban className="w-3.5 h-3.5 shrink-0" />
                               <span>
                                 {order.settlementStatus === "PAID" || order.settlementStatus === "PARTIAL"
                                   ? "Request Refund"
@@ -3429,18 +3435,18 @@ export default function GuestQrPortalPage() {
                         type="button"
                         disabled={busy || cd > 0}
                         onClick={() => handleTriggerServiceRequest(card.type)}
-                        className="w-full text-left bg-[#FFFCF7] rounded-2xl p-3.5 border border-[#E6DEC8] hover:border-[#6B2837] shadow-sm flex items-center justify-between gap-3 disabled:opacity-60 transition"
+                        className="w-full text-left bg-[#FFFCF7] rounded-lg p-3.5 border border-[#D8CEC1] hover:border-[#6B2837] flex items-center justify-between gap-3 disabled:opacity-60 transition cursor-pointer"
                       >
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-[#FAF6F0] border border-[#E6DEC8] flex items-center justify-center text-[#6B2837]">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="w-10 h-10 rounded-lg bg-[#F7F3EC] border border-[#D8CEC1] flex items-center justify-center text-[#6B2837] shrink-0">
                             <Icon className="w-5 h-5" />
                           </div>
-                          <div>
-                            <p className="text-sm font-bold text-[#1E1B18]">{card.title}</p>
-                            <p className="text-xs text-[#6E655F]">{card.desc}</p>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-[#292320] leading-snug">{card.title}</p>
+                            <p className="text-xs text-[#71675E] leading-snug mt-0.5">{card.desc}</p>
                           </div>
                         </div>
-                        <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FAF6F0] text-[#6B2837] border border-[#E2D9C8] shrink-0">
+                        <span className="min-h-[36px] inline-flex items-center px-3 rounded-md text-xs font-bold bg-[#F7F3EC] text-[#6B2837] border border-[#D8CEC1] shrink-0 whitespace-nowrap">
                           {cd > 0 ? `Wait ${formatCooldown(cd)}` : busy ? "Sending..." : "Request"}
                         </span>
                       </button>
@@ -3589,12 +3595,12 @@ export default function GuestQrPortalPage() {
              ========================================================= */}
           {activeTab === "BILL" && !isRoomQr && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
                   <h2 className="text-base font-extrabold text-[#292320]">
                     Table {qrLocation.table?.tableNumber || ""} Bill
                   </h2>
-                  <p className="text-xs text-[#71675E]">
+                  <p className="text-xs text-[#71675E] mt-0.5">
                     Real-time order summary & dining charges
                   </p>
                 </div>
@@ -3603,7 +3609,7 @@ export default function GuestQrPortalPage() {
                     type="button"
                     onClick={() => fetchGuestSessionData(sessionToken, false)}
                     disabled={refreshingData}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FFFCF7] border border-[#EEE7DD] text-xs font-bold text-[#6B2837] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg bg-[#FFFCF7] border border-[#D8CEC1] text-xs font-bold text-[#6B2837] cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${refreshingData ? "animate-spin" : ""}`} />
                     Sync
@@ -3635,19 +3641,19 @@ export default function GuestQrPortalPage() {
                       0
                     );
                     return (
-                      <div className="rounded-2xl bg-[#6B2837] text-[#FFFCF7] p-5 border border-[#8B3547] shadow-md space-y-3">
-                        <div className="flex items-center justify-between">
+                      <div className="rounded-lg bg-[#6B2837] text-[#FFFCF7] p-5 border border-[#8B3547] space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-bold uppercase tracking-wider text-[#F3E5AB]">
                             Table {qrLocation.table?.tableNumber} Total
                           </span>
-                          <span className="px-2 py-0.5 rounded-md bg-white/15 text-[10px] font-bold">
+                          <span className="px-2.5 py-0.5 rounded-md bg-white/15 text-xs font-bold whitespace-nowrap">
                             {orders.length} {orders.length === 1 ? "Order" : "Orders"}
                           </span>
                         </div>
                         <div className="text-2xl font-black tabular-nums">
                           {formatNPR(fromCents(totalBillCents))}
                         </div>
-                        <p className="text-[11px] text-[#FFFCF7]/80">
+                        <p className="text-xs text-[#FFFCF7]/85">
                           Taxes and restaurant service charge included where applicable.
                         </p>
                       </div>
@@ -3658,21 +3664,21 @@ export default function GuestQrPortalPage() {
                   {orders.map((ord) => (
                     <div
                       key={ord.id}
-                      className="bg-[#FFFCF7] rounded-2xl p-4 border border-[#EEE7DD] shadow-xs space-y-3"
+                      className="bg-[#FFFCF7] rounded-lg p-4 border border-[#D8CEC1] space-y-3"
                     >
-                      <div className="flex items-center justify-between border-b border-[#EEE7DD] pb-2">
-                        <div>
-                          <p className="text-xs font-bold text-[#292320]">
+                      <div className="flex items-start justify-between gap-2 border-b border-[#EEE7DD] pb-2.5">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-[#292320] tabular-nums truncate">
                             Order #{ord.orderNumber}
                           </p>
-                          <p className="text-[10px] text-[#71675E]">
+                          <p className="text-xs text-[#71675E] tabular-nums mt-0.5">
                             {new Date(ord.createdAt).toLocaleTimeString([], {
                               hour: "2-digit",
                               minute: "2-digit",
                             })}
                           </p>
                         </div>
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FAF6F0] text-[#6B2837] border border-[#EEE7DD]">
+                        <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-[#F7F3EC] text-[#6B2837] border border-[#D8CEC1] shrink-0 whitespace-nowrap">
                           {ord.settlementStatus}
                         </span>
                       </div>
@@ -3688,7 +3694,7 @@ export default function GuestQrPortalPage() {
                                 {line.quantity}× {line.itemName}
                               </span>
                               {Array.isArray(line.appliedModifiers) && line.appliedModifiers.length > 0 && (
-                                <p className="text-[10px] text-[#71675E] mt-0.5">
+                                <p className="text-xs text-[#71675E] mt-0.5">
                                   {line.appliedModifiers.map((m) => m.optionName).join(", ")}
                                 </p>
                               )}
@@ -3713,7 +3719,7 @@ export default function GuestQrPortalPage() {
                             <span className="tabular-nums">{formatNPR(ord.taxTotal)}</span>
                           </div>
                         )}
-                        <div className="flex items-center justify-between font-bold pt-1 border-t border-[#EEE7DD]/70">
+                        <div className="flex items-center justify-between font-bold pt-1.5 border-t border-[#EEE7DD]/70">
                           <span className="text-[#292320]">Order Total</span>
                           <span className="text-[#6B2837] tabular-nums">
                             {formatNPR(ord.totalAmount)}
@@ -3728,19 +3734,19 @@ export default function GuestQrPortalPage() {
                     <button
                       type="button"
                       onClick={() => setShowRateUsModal(true)}
-                      className="w-full h-11 rounded-lg border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F7F3EC] px-4 flex items-center justify-between text-xs font-bold text-[#292320] cursor-pointer transition-colors"
+                      className="w-full min-h-[44px] rounded-lg border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F7F3EC] px-4 flex items-center justify-between text-xs font-bold text-[#292320] cursor-pointer transition-colors"
                     >
-                      <span className="inline-flex items-center gap-2">
-                        <Star className="w-4 h-4 text-[#A77B38] fill-[#A77B38]" />
-                        <span>Enjoyed your meal? Rate Us on Google</span>
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <Star className="w-4 h-4 text-[#A77B38] fill-[#A77B38] shrink-0" />
+                        <span className="truncate">Enjoyed your meal? Rate Us on Google</span>
                       </span>
-                      <ChevronRight className="w-4 h-4 text-[#71675E]" />
+                      <ChevronRight className="w-4 h-4 text-[#71675E] shrink-0" />
                     </button>
                   )}
 
                   {/* 1-Tap Bill Settlement Request */}
-                  <div className="rounded-2xl bg-[#FFFCF7] border border-[#EEE7DD] p-4 shadow-xs space-y-2.5">
-                    <p className="text-xs font-bold text-[#292320]">
+                  <div className="rounded-lg bg-[#FFFCF7] border border-[#D8CEC1] p-4 space-y-2.5">
+                    <p className="text-sm font-bold text-[#292320]">
                       Ready to settle payment?
                     </p>
                     <p className="text-xs text-[#71675E] leading-relaxed">
@@ -3753,9 +3759,9 @@ export default function GuestQrPortalPage() {
                         (cooldowns["BILL_REQUEST"] || 0) > 0
                       }
                       onClick={() => handleTriggerServiceRequest("BILL_REQUEST")}
-                      className="w-full py-3 rounded-xl bg-[#6B2837] text-white font-bold text-xs shadow-sm hover:bg-[#541E2A] transition disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+                      className="w-full min-h-[44px] px-4 rounded-lg bg-[#6B2837] text-[#FFFCF7] font-bold text-xs hover:bg-[#541E2A] transition disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
                     >
-                      <Receipt className="w-4 h-4" />
+                      <Receipt className="w-4 h-4 shrink-0" />
                       <span>
                         {(cooldowns["BILL_REQUEST"] || 0) > 0
                           ? `Bill Requested (${formatCooldown(cooldowns["BILL_REQUEST"])})`
@@ -3997,7 +4003,7 @@ export default function GuestQrPortalPage() {
             <p className="font-medium text-[#292320]">
               {qrLocation.business.name} • Secure Guest Self-Service Portal
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
+            <div className="flex flex-wrap items-center justify-center gap-x-2">
               <a href="/terms" className="inline-flex items-center min-h-[44px] px-2 hover:text-[#292320] underline">
                 Terms of Service
               </a>
@@ -4005,9 +4011,8 @@ export default function GuestQrPortalPage() {
               <a href="/privacy" className="inline-flex items-center min-h-[44px] px-2 hover:text-[#292320] underline">
                 Privacy Policy
               </a>
-              <span aria-hidden="true">•</span>
-              <span className="px-1">Room &amp; Table Data Protected</span>
             </div>
+            <p className="text-xs text-[#71675E]">Room &amp; Table Data Protected</p>
           </footer>
         </main>
 
