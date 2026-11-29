@@ -56,6 +56,8 @@ export const TicketDrawer = React.memo(function TicketDrawer() {
   const orderNumber = usePosTicketsStore((s) => s.orderNumber);
   const existingRounds = usePosTicketsStore((s) => s.existingRounds);
   const existingOrderTotal = usePosTicketsStore((s) => s.existingOrderTotal);
+  const cancelledOrderBanner = usePosTicketsStore((s) => s.cancelledOrderBanner);
+  const dismissCancelledOrderBanner = usePosTicketsStore((s) => s.dismissCancelledOrderBanner);
   const selectOccupiedSpace = usePosTicketsStore((s) => s.selectOccupiedSpace);
   const setAdjustingLine = usePosTicketsStore((s) => s.setAdjustingLine);
   const setCancellingTable = usePosTicketsStore((s) => s.setCancellingTable);
@@ -465,6 +467,28 @@ export const TicketDrawer = React.memo(function TicketDrawer() {
 
       {/* Scrollable Order Items List */}
       <div className="flex-1 overflow-y-auto p-3 space-y-3">
+        {cancelledOrderBanner && (
+          <div className="rounded-lg border border-[#E9B6B7] bg-[#FAEAEC] p-3 space-y-2 text-xs">
+            <div className="flex items-start gap-2 text-[#B33432]">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="font-bold">
+                  Order #{cancelledOrderBanner.orderNumber} Cancelled / Closed
+                </p>
+                <p className="text-[11px] text-[#71675E] mt-0.5 leading-snug">
+                  This order was cancelled from Kitchen or closed on another terminal. Review the cancelled items below and inform the guest.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={dismissCancelledOrderBanner}
+              className="w-full py-1.5 rounded-md border border-[#E9B6B7] bg-[#FFFCF7] hover:bg-[#EEE7DD] text-[#292320] text-[11px] font-semibold cursor-pointer transition-colors"
+            >
+              Acknowledge &amp; Clear
+            </button>
+          </div>
+        )}
         {/* Customer & Delivery Details Card (for Takeaway / Delivery orders) */}
         {activeOrderRecord && (orderType === "DELIVERY" || orderType === "TAKEAWAY") && (
           <div className="rounded-lg border border-[#D8CEC1] bg-[#F7F3EC] p-3 space-y-2 text-xs">

@@ -24,6 +24,7 @@ interface PosTicketsState {
   existingRounds: ExistingRound[];
   existingOrderSubtotal: string;
   existingOrderTotal: string;
+  cancelledOrderBanner: { orderNumber: string } | null;
 
   // Table Inspection Modal
   inspectingTable: SpaceTable | null;
@@ -42,6 +43,7 @@ interface PosTicketsState {
   fetchActiveOrders: () => Promise<void>;
   fetchTableOrders: (tableId: string) => Promise<any>;
   setActiveOrder: (order: any | null) => void;
+  dismissCancelledOrderBanner: () => void;
   openTableInspection: (table: SpaceTable) => Promise<void>;
   closeTableInspection: () => void;
   setCancellingTable: (target: TableCancellationTarget | null) => void;
@@ -125,6 +127,7 @@ export const usePosTicketsStore = create<PosTicketsState>((set, get) => ({
   existingRounds: [],
   existingOrderSubtotal: "0.00",
   existingOrderTotal: "0.00",
+  cancelledOrderBanner: null,
 
   inspectingTable: null,
   inspectingOrderData: null,
@@ -148,8 +151,24 @@ export const usePosTicketsStore = create<PosTicketsState>((set, get) => ({
           set({ activeAllOrders: orders, ...buildOrderSnapshot(liveMatch) });
           return;
         }
-        // Currently open order is no longer active (cancelled from kitchen or settled elsewhere)
-        set({ activeAllOrders: orders, ...buildOrderSnapshot(null) });
+        // Currently open order is no longer active (cancelled from kitchen or settled elsewhere):
+        // Keep items visible as Cancelled with a persistent banner until front desk acknowledges it.
+        const cancelledRounds = get().existingRounds.map((r) => ({
+          ...r,
+          lines: r.lines.map((l) => ({
+            ...l,
+            fulfillmentStatus: "CANCELLED",
+            acceptanceStatus: "REJECTED",
+          })),
+        }));
+        set({
+          activeAllOrders: orders,
+          activeOrderId: "",
+          existingRounds: cancelledRounds,
+          existingOrderSubtotal: "0.00",
+          existingOrderTotal: "0.00",
+          cancelledOrderBanner: { orderNumber: currentOrderNumber || currentOrderId.slice(0, 8) },
+        });
         if (currentOrderNumber) {
           toast.warning(`Order #${currentOrderNumber} was cancelled or closed.`);
         }
@@ -184,7 +203,11 @@ export const usePosTicketsStore = create<PosTicketsState>((set, get) => ({
   },
 
   setActiveOrder: (order) => {
-    set(buildOrderSnapshot(order));
+    set({ ...buildOrderSnapshot(order), cancelledOrderBanner: null });
+  },
+
+  dismissCancelledOrderBanner: () => {
+    set({ ...buildOrderSnapshot(null), cancelledOrderBanner: null });
   },
 
   openTableInspection: async (table: SpaceTable) => {
