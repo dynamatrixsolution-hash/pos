@@ -286,12 +286,12 @@ export async function openTableSession(
       }
     }
 
-    // 5. Atomic CAS update on RestaurantTable
+    // 5. Atomic CAS update on RestaurantTable (supports seating both AVAILABLE and RESERVED tables)
     const tableUpdate = await tx.restaurantTable.updateMany({
       where: {
         id: input.tableId,
         businessId: input.businessId,
-        status: "AVAILABLE",
+        status: { in: ["AVAILABLE", "RESERVED"] },
         currentSessionId: null,
       },
       data: {
@@ -631,6 +631,16 @@ export async function moveTableSession(
       data: {
         tableId: targetTable.id,
       },
+    });
+
+    // 5b. Rebind any open guest service requests to the destination table
+    await tx.serviceRequest.updateMany({
+      where: {
+        tableSessionId: session.id,
+        businessId,
+        status: { in: ["OPEN", "IN_PROGRESS"] },
+      },
+      data: { tableId: targetTable.id },
     });
 
     // 6. Release source table

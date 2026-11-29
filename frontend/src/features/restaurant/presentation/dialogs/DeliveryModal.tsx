@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Truck, X } from "lucide-react";
 import { usePosUiStore } from "../../state/pos-ui.store";
 import { usePosCartStore } from "../../state/pos-cart.store";
 import { usePosTicketsStore } from "../../state/pos-tickets.store";
+import { toast } from "@/components/toast";
 
 export const DeliveryModal: React.FC = () => {
   const showDeliveryModal = usePosUiStore((s) => s.showDeliveryModal);
@@ -25,6 +26,29 @@ export const DeliveryModal: React.FC = () => {
   const [notes, setNotes] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
+  useEffect(() => {
+    if (showDeliveryModal) {
+      setCustomerName("");
+      setPhone("");
+      setAddress("");
+      setRiderName("In-House Rider");
+      setDeliveryFee("100");
+      setNotes("");
+    }
+  }, [showDeliveryModal, deliveryModalMode]);
+
+  useEffect(() => {
+    if (!showDeliveryModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isSaving) {
+        setDeliveryModalMode("NEW");
+        setShowDeliveryModal(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showDeliveryModal, isSaving, setDeliveryModalMode, setShowDeliveryModal]);
+
   if (!showDeliveryModal) return null;
 
   const handleClose = () => {
@@ -33,7 +57,11 @@ export const DeliveryModal: React.FC = () => {
   };
 
   const handleSave = async () => {
-    const feeNum = parseFloat(deliveryFee) || 0;
+    if (!customerName.trim() || !phone.trim() || !address.trim()) {
+      toast.error("Customer name, phone number, and delivery address are required.");
+      return;
+    }
+    const feeNum = Math.max(0, parseFloat(deliveryFee) || 0);
     setDeliveryCharge(feeNum);
 
     if (deliveryModalMode === "CONVERT_ACTIVE") {

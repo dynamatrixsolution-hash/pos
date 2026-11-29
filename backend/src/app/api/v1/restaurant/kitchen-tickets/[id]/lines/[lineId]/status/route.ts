@@ -21,7 +21,7 @@ export async function PATCH(
     const denied = requireRoles(session, ROLE_GROUPS.KITCHEN_OPERATIONS);
     if (denied) return denied;
 
-    const { lineId } = await params;
+    const { id: ticketId, lineId } = await params;
     const body = await req.json();
     const parsed = updateLineStatusSchema.parse(body);
 
@@ -34,6 +34,7 @@ export async function PATCH(
 
     const updatedLine = await advanceTicketLineStatus({
       businessId: session.businessId,
+      ticketId,
       ticketLineId: lineId,
       newStatus: normalizedStatus as (typeof allowedStatuses)[number],
       actorId: session.userId,

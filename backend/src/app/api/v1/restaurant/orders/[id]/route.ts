@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS } from "@/lib/api-helper";
+import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS, assertBranchAccess } from "@/lib/api-helper";
 import { db } from "@/lib/db";
 import { createAuditEvent } from "@/lib/audit-event";
 import { dispatchNotification } from "@/lib/notifications";
@@ -68,28 +68,40 @@ export async function PATCH(
       if (!existing) {
         return NextResponse.json({ error: "Order not found" }, { status: 404 });
       }
+      const branchDenied = assertBranchAccess(session, existing.branchId);
+      if (branchDenied) return branchDenied;
       if (existing.fulfillmentStatus === "CANCELLED") {
         return NextResponse.json({ error: "Order is already cancelled" }, { status: 400 });
       }
 
       if (parsed.action === "APPROVE_AND_ROUTE") {
         const updatedOrder = await db.$transaction(async (tx) => {
-          const cleanedNotes = (existing.notes || "")
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`order-approve:${orderId}`}))`;
+          const fresh = await tx.restaurantOrder.findFirst({
+            where: { id: orderId, businessId: session.businessId },
+            include: {
+              rounds: { orderBy: { roundNumber: "asc" } },
+              kitchenTickets: { select: { roundId: true } },
+            },
+          });
+          if (!fresh) throw new RestaurantOrderError("Order not found", 404);
+
+          const cleanedNotes = (fresh.notes || "")
             .replace(/\[STAFF APPROVAL REQUIRED[^\]]*\]/gi, "")
             .trim();
           const nextNotes = cleanedNotes ? `${cleanedNotes} [CONFIRMED]` : "[CONFIRMED]";
 
           await tx.orderLine.updateMany({
             where: {
-              orderId: existing.id,
+              orderId: fresh.id,
               acceptanceStatus: "PENDING",
               fulfillmentStatus: { not: "CANCELLED" },
             },
             data: { acceptanceStatus: "ACCEPTED", version: { increment: 1 } },
           });
 
-          const routedRoundIds = new Set(existing.kitchenTickets.map((t) => t.roundId));
-          for (const round of existing.rounds) {
+          const routedRoundIds = new Set(fresh.kitchenTickets.map((t) => t.roundId));
+          for (const round of fresh.rounds) {
             if (!routedRoundIds.has(round.id) && round.status !== "CANCELLED") {
               await routeOrderRoundToStations(
                 {
@@ -103,7 +115,7 @@ export async function PATCH(
           }
 
           const updated = await tx.restaurantOrder.update({
-            where: { id: existing.id },
+            where: { id: fresh.id },
             data: {
               acceptanceStatus: "ACCEPTED",
               notes: nextNotes,
@@ -117,11 +129,11 @@ export async function PATCH(
           await createAuditEvent(
             {
               businessId: session.businessId,
-              branchId: existing.branchId,
+              branchId: fresh.branchId,
               userId: session.userId,
               action: "RESTAURANT_ORDER_APPROVED",
               entity: "RestaurantOrder",
-              entityId: existing.id,
+              entityId: fresh.id,
               newValue: { acceptanceStatus: "ACCEPTED" },
             },
             tx

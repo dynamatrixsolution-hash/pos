@@ -191,8 +191,26 @@ async function releaseTableIfIdle(
   if (tableSessionId) {
     await tx.tableSession.update({
       where: { id: tableSessionId },
-      data: { status: "CLOSED", closedAt: new Date() },
+      data: { status: "CLOSED", closedAt: new Date(), version: { increment: 1 } },
     });
+    await tx.guestAccessGrant.updateMany({
+      where: { tableSessionId, businessId },
+      data: { status: "REVOKED", revokedAt: new Date(), revokedReason: "SESSION_CLOSED" },
+    });
+    const revokedSessions = await tx.guestSession.findMany({
+      where: { tableSessionId, businessId },
+      select: { id: true },
+    });
+    await tx.guestSession.updateMany({
+      where: { tableSessionId, businessId },
+      data: { status: "REVOKED", revokedAt: new Date() },
+    });
+    if (revokedSessions.length > 0) {
+      await tx.devicePushToken.updateMany({
+        where: { guestSessionId: { in: revokedSessions.map((s) => s.id) } },
+        data: { isActive: false },
+      });
+    }
   }
   await tx.restaurantTable.update({
     where: { id: tableId },
@@ -296,7 +314,12 @@ export async function createOrAppendOrder(
       nextRoundNumber = 1;
     }
 
-    // 2.5 Automated Inventory Lockout: Verify raw ingredient stock for every item with an active recipe
+    // 2.5 Automated Inventory Lockout: Aggregate shared raw ingredients across ALL items in this round
+    const requiredByProduct = new Map<
+      string,
+      { needed: Prisma.Decimal; name: string; unit: string; dishNames: Set<string> }
+    >();
+
     for (const item of input.items) {
       if (!item.menuItemId) continue;
       const recipe = await tx.recipeVersion.findFirst({
@@ -320,22 +343,33 @@ export async function createOrAppendOrder(
             .div(recipe.yieldQuantity)
             .mul(new Prisma.Decimal(1).add(ing.wastagePercent.div(100)));
 
-          const stock = await tx.productStock.findFirst({
-            where: {
-              productId: ing.productId,
-              branchId: input.branchId,
-            },
-          });
-
-          const available = stock ? new Prisma.Decimal(stock.quantity.toString()) : new Prisma.Decimal(0);
-          if (available.lessThan(needed)) {
-            const prodName = ing.product?.name || "Raw ingredient";
-            throw new RestaurantOrderError(
-              `Cannot place order: '${prodName}' is out of stock (required: ${needed.toFixed(2)} ${ing.unit}, available: ${available.toFixed(2)} ${ing.unit}) for item '${item.itemName}'.`,
-              409
-            );
+          const existing = requiredByProduct.get(ing.productId);
+          if (existing) {
+            existing.needed = existing.needed.add(needed);
+            existing.dishNames.add(item.itemName);
+          } else {
+            requiredByProduct.set(ing.productId, {
+              needed,
+              name: ing.product?.name || "Raw ingredient",
+              unit: ing.unit,
+              dishNames: new Set([item.itemName]),
+            });
           }
         }
+      }
+    }
+
+    for (const [productId, reqInfo] of requiredByProduct.entries()) {
+      const stock = await tx.productStock.findFirst({
+        where: { productId, branchId: input.branchId },
+      });
+      const available = stock ? new Prisma.Decimal(stock.quantity.toString()) : new Prisma.Decimal(0);
+      if (available.lessThan(reqInfo.needed)) {
+        const dishes = Array.from(reqInfo.dishNames).join(", ");
+        throw new RestaurantOrderError(
+          `Cannot place order: '${reqInfo.name}' is out of stock (required: ${reqInfo.needed.toFixed(2)} ${reqInfo.unit}, available: ${available.toFixed(2)} ${reqInfo.unit}) for ${dishes}.`,
+          409
+        );
       }
     }
 
@@ -536,6 +570,15 @@ export async function updateLineStatus(
 
     // If quantity update is requested
     if (input.quantity !== undefined) {
+      if (
+        (line.fulfillmentStatus === "READY" || line.fulfillmentStatus === "SERVED") &&
+        input.quantity !== 0
+      ) {
+        throw new RestaurantOrderError(
+          `Cannot change quantity once item is ${line.fulfillmentStatus}. Cancel the line or add a new round instead.`,
+          409
+        );
+      }
       const newQty = Math.max(0, input.quantity);
       if (newQty === 0) {
         dataToUpdate.acceptanceStatus = "REJECTED";
@@ -663,6 +706,17 @@ export async function updateLineStatus(
         version: { increment: 1 },
       },
     });
+
+    // If voiding this line cancelled the entire order, release the table if no other active orders remain
+    if (isEntireOrderCancelled) {
+      await releaseTableIfIdle(
+        tx,
+        input.businessId,
+        line.order.tableId,
+        line.order.tableSessionId,
+        line.orderId
+      );
+    }
 
     // Audit Event
     await createAuditEvent(

@@ -20,6 +20,39 @@ export interface SessionContext {
   role: string;
 }
 
+const MULTI_BRANCH_ROLES = new Set(["OWNER", "SUPER_ADMIN"]);
+
+/**
+ * Resolves the authorized branchId for list/create endpoints.
+ * Non-owner/super-admin staff are strictly locked to their assigned session.branchId.
+ */
+export function resolveAuthorizedBranchId(
+  session: SessionContext,
+  requestedBranchId?: string | null
+): string | null {
+  if (MULTI_BRANCH_ROLES.has(session.role.toUpperCase())) {
+    return requestedBranchId || session.branchId;
+  }
+  return session.branchId;
+}
+
+/**
+ * Returns a 403 NextResponse if a branch-scoped user attempts to access another branch's record.
+ */
+export function assertBranchAccess(
+  session: SessionContext,
+  recordBranchId?: string | null
+): NextResponse | null {
+  if (MULTI_BRANCH_ROLES.has(session.role.toUpperCase())) return null;
+  if (session.branchId && recordBranchId && recordBranchId !== session.branchId) {
+    return NextResponse.json(
+      { error: "Forbidden: resource belongs to another branch" },
+      { status: 403 }
+    );
+  }
+  return null;
+}
+
 export const VALID_SYSTEM_ROLES = [
   "SUPER_ADMIN",
   "OWNER",

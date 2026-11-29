@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS } from "@/lib/api-helper";
+import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS, resolveAuthorizedBranchId } from "@/lib/api-helper";
 import {
   createTable,
   getTables,
@@ -43,7 +43,7 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
     const floorId = searchParams.get("floorId");
-    const branchId = searchParams.get("branchId") || session.branchId;
+    const branchId = resolveAuthorizedBranchId(session, searchParams.get("branchId"));
     const status = searchParams.get("status");
     const includeFloor = searchParams.get("includeFloor") !== "false";
     const includeCurrentSession = searchParams.get("includeSession") === "true" || searchParams.get("includeCurrentSession") === "true";
@@ -84,7 +84,7 @@ export async function POST(req: Request) {
 
     const table = await createTable({
       businessId: session.businessId,
-      branchId: parsed.branchId || session.branchId,
+      branchId: resolveAuthorizedBranchId(session, parsed.branchId),
       floorId: parsed.floorId,
       tableNumber: parsed.tableNumber,
       capacity: parsed.capacity,

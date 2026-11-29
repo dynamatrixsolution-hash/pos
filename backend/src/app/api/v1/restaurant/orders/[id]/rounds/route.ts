@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS } from "@/lib/api-helper";
+import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS, assertBranchAccess } from "@/lib/api-helper";
 import { runWithOptionalIdempotency } from "@/lib/commerce-transaction";
 import { CommerceError } from "@/lib/commerce-policy";
 import {
@@ -54,21 +54,24 @@ export async function POST(
     if (!existingOrder) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
+    const branchDenied = assertBranchAccess(session, existingOrder.branchId);
+    if (branchDenied) return branchDenied;
 
-    // Normalize items
+    // Normalize items: always verify DB price & tenant isolation when menuItemId is provided
     const normalizedItems = await Promise.all(
       parsed.items.map(async (item) => {
         let name = item.itemName;
         let price = item.basePrice;
-        if ((!name || price === undefined) && item.menuItemId) {
-          const mi = await db.menuItem.findUnique({
-            where: { id: item.menuItemId },
+        if (item.menuItemId) {
+          const mi = await db.menuItem.findFirst({
+            where: { id: item.menuItemId, businessId: session.businessId },
             select: { name: true, basePrice: true },
           });
-          if (mi) {
-            name = name || mi.name;
-            price = price !== undefined ? price : mi.basePrice.toString();
+          if (!mi) {
+            throw new RestaurantOrderError(`Menu item not found: ${item.itemName || item.menuItemId}`, 404);
           }
+          name = mi.name;
+          price = mi.basePrice.toString();
         }
         let mods = item.appliedModifiers || [];
         if (mods.length === 0 && item.selectedModifiers && item.selectedModifiers.length > 0) {

@@ -7,6 +7,7 @@ import {
   safeErrorMessage,
   requireRoles,
   ROLE_GROUPS,
+  resolveAuthorizedBranchId,
 } from "@/lib/api-helper";
 import { runWithOptionalIdempotency } from "@/lib/commerce-transaction";
 import { CommerceError } from "@/lib/commerce-policy";
@@ -74,7 +75,7 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const tableSessionId = searchParams.get("tableSessionId");
     const tableId = searchParams.get("tableId");
-    const branchId = searchParams.get("branchId") || session.branchId;
+    const branchId = resolveAuthorizedBranchId(session, searchParams.get("branchId"));
     const status = searchParams.get("status")?.toUpperCase();
     const settlementStatus = searchParams.get("settlementStatus")?.toUpperCase();
     const fulfillmentStatus = searchParams.get("fulfillmentStatus")?.toUpperCase();
@@ -137,7 +138,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = createOrderSchema.parse(body);
 
-    let branchId: string | undefined = (parsed.branchId || session.branchId) ?? undefined;
+    let branchId: string | undefined = resolveAuthorizedBranchId(session, parsed.branchId) ?? undefined;
     if (!branchId) {
       const defaultBranch = await db.branch.findFirst({
         where: { businessId: session.businessId, deletedAt: null },
@@ -180,37 +181,7 @@ export async function POST(req: Request) {
 
     // Isolate DINE_IN from TAKEAWAY and DELIVERY so delivery never associates with a table
     const effectiveTableId = parsed.orderType === "DINE_IN" ? (parsed.tableId || null) : null;
-    let effectiveTableSessionId = parsed.orderType === "DINE_IN" ? (parsed.tableSessionId || null) : null;
-
-    // Auto-resolve or auto-create table session if waiter directly took order on a table without pre-seating
-    if (parsed.orderType === "DINE_IN" && effectiveTableId && !effectiveTableSessionId) {
-      const activeSession = await db.tableSession.findFirst({
-        where: {
-          tableId: effectiveTableId,
-          businessId: session.businessId,
-          status: { in: ["ACTIVE", "BILLED"] },
-        },
-        select: { id: true },
-      });
-      if (activeSession) {
-        effectiveTableSessionId = activeSession.id;
-      } else {
-        try {
-          const { openTableSession } = await import("@/lib/services/table-session-service");
-          const newSession = await openTableSession({
-            businessId: session.businessId,
-            branchId,
-            tableId: effectiveTableId,
-            guestCount: 0,
-            openedById: session.userId,
-            notes: "Direct POS Order",
-          });
-          effectiveTableSessionId = newSession.session.id;
-        } catch (openErr) {
-          console.warn("Auto-open session note:", openErr);
-        }
-      }
-    }
+    const requestedTableSessionId = parsed.orderType === "DINE_IN" ? (parsed.tableSessionId || null) : null;
 
     let effectiveOrderType = parsed.orderType;
     if (parsed.orderType === "DINE_IN" && !effectiveTableId) {
@@ -219,20 +190,21 @@ export async function POST(req: Request) {
       finalNotes = finalNotes ? `[Counter / Walk-in Dine-In] ${finalNotes}` : "[Counter / Walk-in Dine-In]";
     }
 
-    // Normalize item lines: lookup missing itemName / basePrice by menuItemId if needed
+    // Normalize item lines: always verify DB price & tenant isolation when menuItemId is provided
     const normalizedItems = await Promise.all(
       parsed.items.map(async (item) => {
         let name = item.itemName;
         let price = item.basePrice;
-        if ((!name || price === undefined) && item.menuItemId) {
-          const mi = await db.menuItem.findUnique({
-            where: { id: item.menuItemId },
+        if (item.menuItemId) {
+          const mi = await db.menuItem.findFirst({
+            where: { id: item.menuItemId, businessId: session.businessId },
             select: { name: true, basePrice: true },
           });
-          if (mi) {
-            name = name || mi.name;
-            price = price !== undefined ? price : mi.basePrice.toString();
+          if (!mi) {
+            throw new RestaurantOrderError(`Menu item not found: ${item.itemName || item.menuItemId}`, 404);
           }
+          name = mi.name;
+          price = mi.basePrice.toString();
         }
         let mods = item.appliedModifiers || [];
         if (mods.length === 0 && item.selectedModifiers && item.selectedModifiers.length > 0) {
@@ -260,8 +232,38 @@ export async function POST(req: Request) {
       session,
       "RESTAURANT_ORDER_CREATE",
       parsed,
-      async (tx) =>
-        createOrAppendOrder(
+      async (tx) => {
+        // Resolve or auto-open table session INSIDE the order transaction so failed orders never strand an OCCUPIED table
+        let effectiveTableSessionId = requestedTableSessionId;
+        if (parsed.orderType === "DINE_IN" && effectiveTableId && !effectiveTableSessionId) {
+          const activeSession = await tx.tableSession.findFirst({
+            where: {
+              tableId: effectiveTableId,
+              businessId: session.businessId,
+              status: { in: ["ACTIVE", "BILLED"] },
+            },
+            select: { id: true },
+          });
+          if (activeSession) {
+            effectiveTableSessionId = activeSession.id;
+          } else {
+            const { openTableSession } = await import("@/lib/services/table-session-service");
+            const newSession = await openTableSession(
+              {
+                businessId: session.businessId,
+                branchId,
+                tableId: effectiveTableId,
+                guestCount: 0,
+                openedById: session.userId,
+                notes: "Direct POS Order",
+              },
+              tx
+            );
+            effectiveTableSessionId = newSession.session.id;
+          }
+        }
+
+        return createOrAppendOrder(
           {
             businessId: session.businessId,
             branchId,
@@ -274,7 +276,8 @@ export async function POST(req: Request) {
             actorId: session.userId,
           },
           tx
-        )
+        );
+      }
     );
 
     if (replayed) {

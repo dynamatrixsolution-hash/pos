@@ -477,6 +477,40 @@ export function selectAllActiveTickets(
     });
   });
 
+  // 1b. Counter / Walk-In Dine-In orders without a table
+  const counterOrders = activeAllOrders.filter(
+    (o) =>
+      (o.orderType === "BAR_WALK_IN" || (o.orderType === "DINE_IN" && !o.tableId)) &&
+      o.settlementStatus !== "PAID" &&
+      o.fulfillmentStatus !== "CANCELLED"
+  );
+  counterOrders.forEach((o) => {
+    const isCurrent = dineInView === "MENU_POS" && currentOrderId === o.id;
+    let count = 0;
+    if (Array.isArray(o.rounds)) {
+      o.rounds.forEach((r: any) => {
+        if (Array.isArray(r.lines)) {
+          count += r.lines.filter(
+            (l: any) => l.acceptanceStatus !== "REJECTED" && l.fulfillmentStatus !== "CANCELLED"
+          ).length;
+        }
+      });
+    }
+    list.push({
+      id: `counter_${o.id}`,
+      ticketType: "DINE_IN",
+      title: `Counter #${o.orderNumber ? o.orderNumber.split("-").pop() : o.id.slice(0, 6)}`,
+      subTitle: "Counter / Walk-in Dine-In",
+      order: o,
+      orderNumber: o.orderNumber,
+      itemCount: count,
+      totalAmount: Number(o.totalAmount || 0),
+      roundCount: o.rounds?.length || 1,
+      status: "Active",
+      isCurrent,
+    });
+  });
+
   // 2. Active Takeaways
   const takeaways = activeAllOrders.filter(
     (o) => o.orderType === "TAKEAWAY" && o.settlementStatus !== "PAID" && o.fulfillmentStatus !== "CANCELLED"

@@ -151,6 +151,9 @@ export async function deductRecipeIngredientsForTicketLine(
   externalTx?: Prisma.TransactionClient
 ) {
   const runner = async (tx: Prisma.TransactionClient) => {
+    // 0. Serialize concurrent READY / SERVED / Settle / Void deductions for this ticketLineId
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`recipe-deduct:${input.ticketLineId}`}))`;
+
     // 1. Check idempotency: if already deducted, return existing postings
     const existingPostings = await tx.consumptionPosting.findMany({
       where: { businessId: input.businessId, ticketLineId: input.ticketLineId },
@@ -205,10 +208,8 @@ export async function deductRecipeIngredientsForTicketLine(
       const wastageMultiplier = new Prisma.Decimal(1).add(ing.wastagePercent.div(100));
       const totalIngredientDeduction = stockQty(baseDeduction.mul(wastageMultiplier));
 
-      // Record negative stock movement in authoritative ledger
-      const eventKey = input.isWaste
-        ? `WASTE-${ticketLine.id}-${ing.productId}`
-        : `CONSUMPTION-${ticketLine.id}-${ing.productId}`;
+      // Unified eventKey prevents double-deduction between READY and CANCELLED (waste)
+      const eventKey = `RECIPE-${ticketLine.id}-${ing.productId}`;
 
       const movement = await recordStockMovement(
         tx,

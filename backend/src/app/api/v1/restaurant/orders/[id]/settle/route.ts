@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS } from "@/lib/api-helper";
+import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS, assertBranchAccess } from "@/lib/api-helper";
 import { runWithOptionalIdempotency } from "@/lib/commerce-transaction";
 import { CommerceError } from "@/lib/commerce-policy";
 import { db } from "@/lib/db";
@@ -83,7 +83,11 @@ export async function POST(
     const body = await req.json().catch(() => ({}));
     const parsed = settleOrderSchema.parse(body);
 
-    if (parsed.paymentMethod === "ROOM_CHARGE" && !parsed.stayId) {
+    const hasRoomCharge =
+      parsed.paymentMethod === "ROOM_CHARGE" ||
+      Boolean(parsed.splitPayments?.some((sp) => sp.method === "ROOM_CHARGE"));
+
+    if (hasRoomCharge && !parsed.stayId) {
       return NextResponse.json(
         { error: "Please select an active hotel room/stay for Room Charge." },
         { status: 400 }
@@ -119,6 +123,9 @@ export async function POST(
 
       if (!order) {
         throw new RestaurantOrderError("Order not found", 404);
+      }
+      if (assertBranchAccess(session, order.branchId)) {
+        throw new RestaurantOrderError("Forbidden: resource belongs to another branch", 403);
       }
       if (order.fulfillmentStatus === "CANCELLED") {
         throw new RestaurantOrderError("Cannot settle a cancelled order.", 400);
@@ -205,12 +212,29 @@ export async function POST(
       const finalTax = totals.taxTotal;
       const finalTotal = totals.totalAmount;
 
-      const isCredit = parsed.paymentMethod === "CREDIT";
-      const effectivePaidNum = isCredit
-        ? 0
-        : parsed.paidAmount !== undefined
-        ? Math.min(finalTotal, parsed.paidAmount)
-        : finalTotal;
+      const hasSplits = Boolean(parsed.splitPayments && parsed.splitPayments.length > 0);
+      let effectivePaidNum: number;
+
+      if (hasSplits) {
+        const splitSum = parsed.splitPayments!.reduce((s, p) => s + Number(p.amount || 0), 0);
+        if (Math.abs(splitSum - finalTotal) > 0.05) {
+          throw new RestaurantOrderError(
+            `Split payment total (${splitSum.toFixed(2)}) must equal net payable (${finalTotal.toFixed(2)}).`,
+            400
+          );
+        }
+        const nonCreditSum = parsed.splitPayments!
+          .filter((p) => p.method !== "CREDIT")
+          .reduce((s, p) => s + Number(p.amount || 0), 0);
+        effectivePaidNum = Math.min(finalTotal, Number(nonCreditSum.toFixed(2)));
+      } else {
+        const isCredit = parsed.paymentMethod === "CREDIT";
+        effectivePaidNum = isCredit
+          ? 0
+          : parsed.paidAmount !== undefined
+          ? Math.min(finalTotal, parsed.paidAmount)
+          : finalTotal;
+      }
 
       const paymentStatus =
         effectivePaidNum >= finalTotal
@@ -219,11 +243,11 @@ export async function POST(
           ? "PARTIAL"
           : "UNPAID";
 
-      // 1. Settle RestaurantOrder
+      // 1. Settle RestaurantOrder (preserve accurate PAID / PARTIAL / UNPAID status)
       const updatedOrder = await tx.restaurantOrder.update({
         where: { id: order.id },
         data: {
-          settlementStatus: "PAID",
+          settlementStatus: paymentStatus,
           subtotal: new Prisma.Decimal(finalSubtotal.toFixed(2)),
           discountTotal: new Prisma.Decimal(finalDiscount.toFixed(2)),
           taxTotal: new Prisma.Decimal(finalTax.toFixed(2)),
@@ -236,7 +260,7 @@ export async function POST(
         },
       });
 
-      // 2. Mark all order lines as PAID & SERVED (unless voided/cancelled)
+      // 2. Mark all order lines with accurate settlementStatus & SERVED (unless cancelled)
       await tx.orderLine.updateMany({
         where: {
           orderId: order.id,
@@ -244,13 +268,13 @@ export async function POST(
           fulfillmentStatus: { not: "CANCELLED" },
         },
         data: {
-          settlementStatus: "PAID",
+          settlementStatus: paymentStatus,
           fulfillmentStatus: "SERVED",
           version: { increment: 1 },
         },
       });
 
-      if (parsed.paymentMethod === "ROOM_CHARGE" && parsed.stayId) {
+      if (hasRoomCharge && parsed.stayId) {
         await postRestaurantOrderToFolio(
           {
             businessId: session.businessId,
@@ -263,7 +287,7 @@ export async function POST(
         );
       }
 
-      // 2a. If merged tables share this session, mark all sibling orders and lines as PAID too
+      // 2a. Merged sibling orders: zero totals so revenue aggregations never double-count
       if (order.tableSessionId && siblingOrders.length > 0) {
         await tx.restaurantOrder.updateMany({
           where: {
@@ -273,7 +297,12 @@ export async function POST(
             settlementStatus: { not: "PAID" },
           },
           data: {
-            settlementStatus: "PAID",
+            settlementStatus: paymentStatus,
+            subtotal: new Prisma.Decimal("0.00"),
+            discountTotal: new Prisma.Decimal("0.00"),
+            taxTotal: new Prisma.Decimal("0.00"),
+            totalAmount: new Prisma.Decimal("0.00"),
+            paidAmount: new Prisma.Decimal("0.00"),
             acceptanceStatus: "ACCEPTED",
             fulfillmentStatus: "SERVED",
             version: { increment: 1 },
@@ -287,7 +316,7 @@ export async function POST(
             fulfillmentStatus: { not: "CANCELLED" },
           },
           data: {
-            settlementStatus: "PAID",
+            settlementStatus: paymentStatus,
             fulfillmentStatus: "SERVED",
             version: { increment: 1 },
           },
@@ -479,8 +508,14 @@ export async function POST(
           const isMenuDish = Boolean(line.menuItemId);
           const unitPriceNum = Number(line.unitPrice || line.basePrice || 0);
           const lineTotalNum = unitPriceNum * line.quantity;
+          // Allocate order-level discount proportionally so SUM(SaleItem.tax) matches Sale.tax
+          const lineDiscountNum =
+            finalSubtotal > 0 && finalDiscount > 0
+              ? Number(((lineTotalNum / finalSubtotal) * finalDiscount).toFixed(2))
+              : 0;
+          const lineTaxableNum = Math.max(0, lineTotalNum - lineDiscountNum);
           const lineTaxNum = parsed.applyVat
-            ? Number((lineTotalNum * 0.13).toFixed(2))
+            ? Number((lineTaxableNum * 0.13).toFixed(2))
             : 0;
 
           saleItemsData.push({
@@ -489,7 +524,7 @@ export async function POST(
             // Menu dish COGS is tracked via Recipe ConsumptionPosting; only retail items use direct product costPrice
             costPrice: isMenuDish ? new Prisma.Decimal("0") : (product.costPrice || new Prisma.Decimal("0")),
             price: new Prisma.Decimal(unitPriceNum.toFixed(2)),
-            discount: new Prisma.Decimal("0"),
+            discount: new Prisma.Decimal(lineDiscountNum.toFixed(2)),
             tax: new Prisma.Decimal(lineTaxNum.toFixed(2)),
             total: new Prisma.Decimal(lineTotalNum.toFixed(2)),
             isMenuDish,
@@ -527,16 +562,22 @@ export async function POST(
           if (cust) resolvedCustomerId = cust.id;
         }
 
-        const isElectronicPayment = [
-          "ESEWA",
-          "KHALTI",
-          "FONE_PAY",
-          "NEPAL_PAY",
-          "CARD",
-        ].includes(parsed.paymentMethod);
+        const electronicMethods = new Set(["ESEWA", "KHALTI", "FONE_PAY", "NEPAL_PAY", "CARD"]);
+        const electronicRatio = hasSplits
+          ? finalTotal > 0
+            ? Math.min(
+                1,
+                parsed.splitPayments!
+                  .filter((p) => electronicMethods.has(p.method))
+                  .reduce((s, p) => s + Number(p.amount || 0), 0) / finalTotal
+              )
+            : 0
+          : electronicMethods.has(parsed.paymentMethod)
+          ? 1
+          : 0;
         const vatRefundAmount =
-          isElectronicPayment && finalTax > 0
-            ? Number((finalTax * 0.1).toFixed(2))
+          electronicRatio > 0 && finalTax > 0
+            ? Number((finalTax * 0.1 * electronicRatio).toFixed(2))
             : 0;
 
         const originTag = order.table?.tableNumber

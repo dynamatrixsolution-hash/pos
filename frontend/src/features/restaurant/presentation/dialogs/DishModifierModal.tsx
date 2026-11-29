@@ -48,12 +48,28 @@ export const DishModifierModal = React.memo(function DishModifierModal() {
     }
   }, [activeItem]);
 
+  useEffect(() => {
+    if (!show) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShow(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [show, setShow]);
+
   if (!show || !activeItem) return null;
 
   const basePrice = Number(activeItem.basePrice) || 0;
   const modTotal = selectedModifiers.reduce((acc, m) => acc + (Number(m.priceDelta) || 0), 0);
   const unitPrice = basePrice + modTotal;
   const totalPrice = unitPrice * quantity;
+
+  const unmetRequiredGroups = (activeItem.modifierGroups || []).filter((group) => {
+    const minReq = group.isRequired ? Math.max(1, group.minSelections || 1) : group.minSelections || 0;
+    if (minReq <= 0) return false;
+    const selectedCount = selectedModifiers.filter((m) => m.modifierGroupId === group.id).length;
+    return selectedCount < minReq;
+  });
 
   const handleToggleOption = (
     groupId: string,
@@ -69,35 +85,28 @@ export const DishModifierModal = React.memo(function DishModifierModal() {
         return prev.filter((m) => m.optionId !== optId);
       }
 
-      // If single-choice maxSelections === 1, replace previous selection in this group
       if (maxSelections === 1) {
         const otherGroups = prev.filter((m) => m.modifierGroupId !== groupId);
         return [
           ...otherGroups,
-          {
-            modifierGroupId: groupId,
-            groupName,
-            optionId: optId,
-            optionName: optName,
-            priceDelta,
-          },
+          { modifierGroupId: groupId, groupName, optionId: optId, optionName: optName, priceDelta },
         ];
+      }
+
+      const currentInGroup = prev.filter((m) => m.modifierGroupId === groupId).length;
+      if (maxSelections > 0 && currentInGroup >= maxSelections) {
+        return prev;
       }
 
       return [
         ...prev,
-        {
-          modifierGroupId: groupId,
-          groupName,
-          optionId: optId,
-          optionName: optName,
-          priceDelta,
-        },
+        { modifierGroupId: groupId, groupName, optionId: optId, optionName: optName, priceDelta },
       ];
     });
   };
 
   const handleConfirm = () => {
+    if (unmetRequiredGroups.length > 0) return;
     addToDraft(activeItem, quantity, selectedModifiers, dishNotes);
     setShow(false);
   };
@@ -218,9 +227,14 @@ export const DishModifierModal = React.memo(function DishModifierModal() {
           <button
             type="button"
             onClick={handleConfirm}
-            className="flex-1 h-9 px-4 rounded-lg bg-[#6B2837] hover:bg-[#541E2A] text-white text-xs font-bold flex items-center justify-between cursor-pointer shadow-xs transition-colors"
+            disabled={unmetRequiredGroups.length > 0}
+            className="flex-1 h-9 px-4 rounded-lg bg-[#6B2837] hover:bg-[#541E2A] disabled:opacity-50 text-[#FFFCF7] text-xs font-bold flex items-center justify-between cursor-pointer transition-colors"
           >
-            <span>Add to Order</span>
+            <span>
+              {unmetRequiredGroups.length > 0
+                ? `Select ${unmetRequiredGroups[0].name}`
+                : "Add to Order"}
+            </span>
             <span className="font-mono tabular-nums">{formatNPR(totalPrice)}</span>
           </button>
         </div>

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS } from "@/lib/api-helper";
+import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS, resolveAuthorizedBranchId } from "@/lib/api-helper";
 import {
   routeOrderRoundToStations,
   getLiveKDSTickets,
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
     if (!session) return authErrorResponse();
 
     const { searchParams } = new URL(req.url);
-    const branchId = searchParams.get("branchId") || session.branchId;
+    const branchId = resolveAuthorizedBranchId(session, searchParams.get("branchId"));
     const stationId = searchParams.get("stationId") || undefined;
     if (!branchId) return NextResponse.json({ error: "Branch ID required" }, { status: 400 });
 

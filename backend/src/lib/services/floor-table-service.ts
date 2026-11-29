@@ -670,9 +670,13 @@ export async function deleteTable(
   ]);
 
   if (sessionCount > 0 || orderCount > 0) {
+    // Suffix tableNumber on soft-delete so the original table number can be recreated without P2002 collision
     await client.restaurantTable.update({
       where: { id: tableId },
-      data: { isActive: false },
+      data: {
+        isActive: false,
+        tableNumber: `${table.tableNumber}__del_${Date.now().toString(36)}`,
+      },
     });
     return { success: true, tableId, deleted: false, deactivated: true };
   } else {

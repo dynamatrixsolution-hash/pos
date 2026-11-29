@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS } from "@/lib/api-helper";
+import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS, resolveAuthorizedBranchId } from "@/lib/api-helper";
 import {
   openTableSession,
   getActiveTableSessions,
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
     if (!session) return authErrorResponse();
 
     const { searchParams } = new URL(req.url);
-    const branchId = searchParams.get("branchId") || session.branchId;
+    const branchId = resolveAuthorizedBranchId(session, searchParams.get("branchId"));
     const status = searchParams.get("status") || "ACTIVE";
     const floorId = searchParams.get("floorId");
 
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = openSessionSchema.parse(body);
 
-    const branchId = parsed.branchId || session.branchId;
+    const branchId = resolveAuthorizedBranchId(session, parsed.branchId);
     if (!branchId) {
       return NextResponse.json({ error: "Branch ID is required" }, { status: 400 });
     }

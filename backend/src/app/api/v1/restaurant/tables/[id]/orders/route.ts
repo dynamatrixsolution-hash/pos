@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionContext, authErrorResponse, safeErrorMessage } from "@/lib/api-helper";
+import { getSessionContext, authErrorResponse, safeErrorMessage, assertBranchAccess } from "@/lib/api-helper";
 import { db } from "@/lib/db";
 
 export async function GET(
@@ -22,6 +22,8 @@ export async function GET(
     if (!table) {
       return NextResponse.json({ error: "Table not found" }, { status: 404 });
     }
+    const branchDenied = assertBranchAccess(session, table.branchId);
+    if (branchDenied) return branchDenied;
 
     // Only return unpaid orders belonging to the table's CURRENT active session.
     // Prevents stale/unclosed orders from previous sessions from leaking onto newly seated guests.

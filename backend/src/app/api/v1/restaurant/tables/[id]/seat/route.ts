@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS } from "@/lib/api-helper";
+import { getSessionContext, authErrorResponse, safeErrorMessage, requireRoles, ROLE_GROUPS, assertBranchAccess } from "@/lib/api-helper";
 import { openTableSession, TableSessionError } from "@/lib/services/table-session-service";
 import { db } from "@/lib/db";
 import { z } from "zod";
@@ -36,6 +36,8 @@ export async function POST(
     if (!table) {
       return NextResponse.json({ error: "Table not found" }, { status: 404 });
     }
+    const branchDenied = assertBranchAccess(sessionContext, table.branchId);
+    if (branchDenied) return branchDenied;
 
     const branchId = sessionContext.branchId || table.branchId;
 
@@ -65,7 +67,7 @@ export async function POST(
       }, { status: 200 });
     }
 
-    const session = await openTableSession({
+    const { session, table: updatedTable } = await openTableSession({
       businessId: sessionContext.businessId,
       branchId,
       tableId,
@@ -78,6 +80,7 @@ export async function POST(
     return NextResponse.json({
       success: true,
       session,
+      table: updatedTable,
       message:
         parsed.guestCount > 0
           ? `Table ${table.tableNumber} seated with ${parsed.guestCount} guests.`

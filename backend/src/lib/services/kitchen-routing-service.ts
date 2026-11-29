@@ -47,6 +47,7 @@ export interface AdvanceTicketStatusInput {
 
 export interface AdvanceLineStatusInput {
   businessId: string;
+  ticketId?: string;
   ticketLineId: string;
   newStatus: "QUEUED" | "PREPARING" | "READY" | "SERVED" | "CANCELLED";
   actorId?: string;
@@ -164,7 +165,10 @@ export async function routeOrderRoundToStations(
     }
 
     const routes = await tx.stationRoute.findMany({
-      where: { businessId: input.businessId },
+      where: {
+        businessId: input.businessId,
+        station: { branchId, isActive: true },
+      },
       orderBy: { priority: "desc" },
     });
 
@@ -370,6 +374,45 @@ export async function advanceTicketStatus(
       // Don't regress already-served items when bulk-advancing remaining items to PREPARING/READY
       if (line.status === "SERVED" && (input.newStatus === "PREPARING" || input.newStatus === "READY")) continue;
 
+      if (input.newStatus === "CANCELLED") {
+        const isWaste = line.status === "PREPARING" || line.status === "READY";
+        await tx.kitchenTicketLine.update({
+          where: { id: line.id },
+          data: {
+            status: "CANCELLED",
+            isWaste,
+            wasteReason: isWaste ? "Ticket cancelled after preparation started" : null,
+          },
+        });
+        await updateLineStatus(
+          {
+            businessId: input.businessId,
+            orderId: ticket.orderId,
+            lineId: line.orderLineId,
+            acceptanceStatus: "REJECTED",
+            fulfillmentStatus: "CANCELLED",
+            rejectionReason: "Cancelled by kitchen",
+            voidReason: "Cancelled by kitchen",
+            actorId: input.actorId,
+          },
+          tx
+        );
+        if (isWaste) {
+          await deductRecipeIngredientsForTicketLine(
+            {
+              businessId: input.businessId,
+              branchId: ticket.branchId,
+              ticketLineId: line.id,
+              actorId: input.actorId,
+              isWaste: true,
+              wasteReason: "Ticket cancelled during prep",
+            },
+            tx
+          );
+        }
+        continue;
+      }
+
       await tx.kitchenTicketLine.update({
         where: { id: line.id },
         data: { status: input.newStatus },
@@ -429,6 +472,7 @@ export async function advanceTicketLineStatus(
     const line = await tx.kitchenTicketLine.findFirst({
       where: {
         businessId: input.businessId,
+        ...(input.ticketId ? { ticketId: input.ticketId } : {}),
         OR: [{ id: input.ticketLineId }, { orderLineId: input.ticketLineId }],
       },
       include: { ticket: true },
