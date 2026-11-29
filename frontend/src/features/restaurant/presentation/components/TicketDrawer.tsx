@@ -669,51 +669,84 @@ export const TicketDrawer = React.memo(function TicketDrawer() {
                   )}
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   {round.lines.map((line) => {
                     const isCancelled =
                       line.acceptanceStatus === "REJECTED" || line.fulfillmentStatus === "CANCELLED";
                     const isTakeawayLine =
                       !isCancelled && /\b(TAKEAWAY|PARCEL)\b/i.test(line.notes || "");
+                    const kdsStatusBadge = !isCancelled
+                      ? line.fulfillmentStatus === "SERVED"
+                        ? { label: "Served", cls: "bg-[#EDF4F9] text-[#315F85] border-[#B8D2E6]" }
+                        : line.fulfillmentStatus === "READY"
+                        ? { label: "Ready", cls: "bg-[#EAF3EE] text-[#28634B] border-[#C3DED0]" }
+                        : line.fulfillmentStatus === "PREPARING"
+                        ? { label: "Cooking", cls: "bg-[#FDF5E7] text-[#946000] border-[#EDD7AD]" }
+                        : null
+                      : null;
 
                     return (
-                      <div
-                        key={line.id}
-                        className="flex items-center justify-between gap-1 text-[11px]"
-                      >
-                        <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                          <span className={`truncate ${isCancelled ? "line-through text-[#71675E]" : ""}`}>
-                            {line.quantity}x {line.itemName}
-                          </span>
-                          {isTakeawayLine && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[#FDF5E7] text-[#946000] border border-[#EDD7AD] shrink-0">
-                              <ShoppingBag className="h-2.5 w-2.5" />
-                              <span>Takeaway</span>
+                      <div key={line.id} className="space-y-0.5 text-[11px]">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                            <span
+                              className={`truncate ${
+                                isCancelled ? "line-through text-[#71675E]" : "text-[#292320]"
+                              }`}
+                            >
+                              {line.quantity}x {line.itemName}
                             </span>
+                            {isCancelled && (
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[#FAEAEC] text-[#B33432] border border-[#E9B6B7] shrink-0">
+                                Cancelled
+                              </span>
+                            )}
+                            {kdsStatusBadge && (
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border shrink-0 ${kdsStatusBadge.cls}`}
+                              >
+                                {kdsStatusBadge.label}
+                              </span>
+                            )}
+                            {isTakeawayLine && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[#FDF5E7] text-[#946000] border border-[#EDD7AD] shrink-0">
+                                <ShoppingBag className="h-2.5 w-2.5" />
+                                <span>Takeaway</span>
+                              </span>
+                            )}
+                          </div>
+                          <span
+                            className={`font-mono font-bold tabular-nums shrink-0 ${
+                              isCancelled ? "line-through text-[#71675E]" : "text-[#292320]"
+                            }`}
+                          >
+                            {formatNPR(line.total)}
+                          </span>
+                          {!isCancelled && activeOrderId && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setAdjustingLine({
+                                  orderId: activeOrderId,
+                                  lineId: line.id,
+                                  itemName: line.itemName,
+                                  currentQty: line.quantity,
+                                  notes: line.notes,
+                                  fulfillmentStatus: line.fulfillmentStatus,
+                                })
+                              }
+                              aria-label={`Cancel or adjust ${line.itemName}`}
+                              className="p-0.5 text-[#71675E] hover:text-[#B33432] cursor-pointer shrink-0"
+                              title="Cancel or adjust dish"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
                           )}
                         </div>
-                        <span className="font-mono font-bold tabular-nums">
-                          {formatNPR(line.total)}
-                        </span>
-                        {!isCancelled && activeOrderId && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setAdjustingLine({
-                                orderId: activeOrderId,
-                                lineId: line.id,
-                                itemName: line.itemName,
-                                currentQty: line.quantity,
-                                notes: line.notes,
-                                fulfillmentStatus: line.fulfillmentStatus,
-                              })
-                            }
-                            aria-label={`Cancel or adjust ${line.itemName}`}
-                            className="p-0.5 text-[#71675E] hover:text-[#B33432] cursor-pointer"
-                            title="Cancel or adjust dish"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
+                        {isCancelled && line.rejectionReason && (
+                          <p className="text-[10px] text-[#B33432] pl-1 leading-snug">
+                            Reason: {line.rejectionReason}
+                          </p>
                         )}
                       </div>
                     );

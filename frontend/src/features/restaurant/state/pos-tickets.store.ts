@@ -139,6 +139,23 @@ export const usePosTicketsStore = create<PosTicketsState>((set, get) => ({
   fetchActiveOrders: async () => {
     try {
       const orders = await restaurantPosRepository.fetchActiveOrders();
+      const currentOrderId = get().activeOrderId;
+      const currentOrderNumber = get().orderNumber;
+
+      if (currentOrderId) {
+        const liveMatch = orders.find((o: any) => o.id === currentOrderId);
+        if (liveMatch) {
+          set({ activeAllOrders: orders, ...buildOrderSnapshot(liveMatch) });
+          return;
+        }
+        // Currently open order is no longer active (cancelled from kitchen or settled elsewhere)
+        set({ activeAllOrders: orders, ...buildOrderSnapshot(null) });
+        if (currentOrderNumber) {
+          toast.warning(`Order #${currentOrderNumber} was cancelled or closed.`);
+        }
+        return;
+      }
+
       set({ activeAllOrders: orders });
     } catch {
       // transient network poll dropouts handled silently

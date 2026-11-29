@@ -9,9 +9,8 @@ export class PaymentLedgerError extends Error {
     super(message);
     this.name = "PaymentLedgerError";
     this.statusCode = statusCode;
-  }
+  } 
 }
-
 export interface CreateAllocationParams {
   businessId: string;
   paymentId: string;

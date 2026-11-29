@@ -107,14 +107,19 @@ export async function PATCH(
               })
             );
           } else if (normalizedStatus === "CANCELLED") {
+            const entireOrderCancelled = updatedLine.ticketStatus === "CANCELLED";
             tasks.push(
               dispatchNotification({
                 businessId: session.businessId,
-                targetRoles: ["WAITER", "CASHIER", "MANAGER"],
+                targetRoles: ["WAITER", "CASHIER", "FRONT_DESK", "MANAGER"],
                 category: "KITCHEN",
                 priority: "URGENT",
-                title: `Kitchen Cancelled: ${itemLabel} (${locLabel})`,
-                message: `Kitchen cancelled ${itemLabel} for ${locLabel}${reasonSuffix}. Please inform the guest.`,
+                title: entireOrderCancelled
+                  ? `Order Cancelled by Kitchen: ${locLabel}`
+                  : `Kitchen Cancelled: ${itemLabel} (${locLabel})`,
+                message: entireOrderCancelled
+                  ? `All items for ${locLabel} (#${order.orderNumber}) were cancelled by kitchen${reasonSuffix}. Please inform the guest.`
+                  : `Kitchen cancelled ${itemLabel} for ${locLabel}${reasonSuffix}. Please inform the guest.`,
                 actionUrl: "/dashboard/restaurant/pos?view=tables",
                 dedupeKey: `kds-line-staff:${updatedLine.id}:CANCELLED`,
               })
