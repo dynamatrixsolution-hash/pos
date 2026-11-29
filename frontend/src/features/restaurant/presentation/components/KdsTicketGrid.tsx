@@ -83,6 +83,11 @@ export const KdsTicketGrid: React.FC = () => {
   const updateLineStatus = useRestaurantKdsStore((s) => s.updateLineStatus);
   const updatingLineIds = useRestaurantKdsStore((s) => s.updatingLineIds);
   const setCancellingTarget = useRestaurantKdsStore((s) => s.setCancellingTarget);
+  const displayConfig = useRestaurantKdsStore((s) => s.displayConfig);
+
+  const canUpdateStatus = displayConfig ? displayConfig.canUpdateStatus : true;
+  const canCancelLine = displayConfig ? displayConfig.canCancelLine : true;
+  const canCancelOrder = displayConfig ? displayConfig.canCancelOrder : true;
 
   const currentList = activeTab === "ACTIVE" ? tickets : servedTickets;
 
@@ -374,9 +379,9 @@ export const KdsTicketGrid: React.FC = () => {
                     </div>
 
                     {/* Right: 1-Tap Item Progress + Item Cancel */}
-                    {!isLineCancelled && !isServed && (
+                    {!isLineCancelled && !isServed && (canUpdateStatus || canCancelLine) && (
                       <div className="flex items-center gap-1 shrink-0">
-                        {isLineQueued && (
+                        {canUpdateStatus && isLineQueued && (
                           <button
                             type="button"
                             disabled={isLineBusy}
@@ -386,7 +391,7 @@ export const KdsTicketGrid: React.FC = () => {
                             {isLineBusy ? "..." : "Start"}
                           </button>
                         )}
-                        {isLinePreparing && (
+                        {canUpdateStatus && isLinePreparing && (
                           <button
                             type="button"
                             disabled={isLineBusy}
@@ -396,7 +401,7 @@ export const KdsTicketGrid: React.FC = () => {
                             {isLineBusy ? "..." : "Ready"}
                           </button>
                         )}
-                        {isLineReady && (
+                        {canUpdateStatus && isLineReady && (
                           <button
                             type="button"
                             disabled={isLineBusy}
@@ -406,7 +411,7 @@ export const KdsTicketGrid: React.FC = () => {
                             {isLineBusy ? "..." : "Serve"}
                           </button>
                         )}
-                        {isLineServed && (
+                        {canUpdateStatus && isLineServed && (
                           <button
                             type="button"
                             disabled={isLineBusy}
@@ -419,7 +424,7 @@ export const KdsTicketGrid: React.FC = () => {
                           </button>
                         )}
 
-                        {!isLineServed && (
+                        {canCancelLine && !isLineServed && (
                           <button
                             type="button"
                             disabled={isLineBusy}
@@ -448,8 +453,9 @@ export const KdsTicketGrid: React.FC = () => {
             </div>
 
             {/* Bottom Bulk Footer */}
+            {(canUpdateStatus || (canCancelOrder && activeTab === "ACTIVE" && ticket.order?.id)) && (
             <div className="px-2.5 py-2 border-t border-[#D8CEC1] bg-[#F7F3EC] flex items-center justify-between gap-2 shrink-0">
-              {activeTab === "ACTIVE" && ticket.order?.id && (
+              {canCancelOrder && activeTab === "ACTIVE" && ticket.order?.id && (
                 <button
                   type="button"
                   onClick={() =>
@@ -468,7 +474,7 @@ export const KdsTicketGrid: React.FC = () => {
                 </button>
               )}
 
-              {isQueued && (
+              {canUpdateStatus && isQueued && (
                 <button
                   type="button"
                   onClick={() => advanceGroupStatus("PREPARING")}
@@ -478,7 +484,7 @@ export const KdsTicketGrid: React.FC = () => {
                 </button>
               )}
 
-              {isPreparing && (
+              {canUpdateStatus && isPreparing && (
                 <button
                   type="button"
                   onClick={() => advanceGroupStatus("READY")}
@@ -489,7 +495,7 @@ export const KdsTicketGrid: React.FC = () => {
                 </button>
               )}
 
-              {isReady && (
+              {canUpdateStatus && isReady && (
                 <button
                   type="button"
                   onClick={() => advanceGroupStatus("SERVED")}
@@ -500,7 +506,7 @@ export const KdsTicketGrid: React.FC = () => {
                 </button>
               )}
 
-              {isServed && (
+              {canUpdateStatus && isServed && (
                 <button
                   type="button"
                   onClick={() => advanceGroupStatus("READY")}
@@ -511,6 +517,7 @@ export const KdsTicketGrid: React.FC = () => {
                 </button>
               )}
             </div>
+            )}
           </div>
         );
       })}

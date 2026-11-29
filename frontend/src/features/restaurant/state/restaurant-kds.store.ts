@@ -1,6 +1,8 @@
 import { create } from "zustand";
+import { apiClient, ApiError } from "@/core/api/api-client";
 import { restaurantPosRepository } from "../repositories/restaurant-pos.repository";
 import { toast } from "@/components/toast";
+import { playNotificationChime } from "@/lib/notification-alert";
 
 export interface TicketLineItem {
   id: string;
@@ -41,6 +43,17 @@ export interface KitchenTicketItem {
   lines: TicketLineItem[];
 }
 
+export interface KdsDisplayConfig {
+  label: string;
+  businessName: string;
+  branchName: string;
+  stationId: string | null;
+  stationName: string | null;
+  canUpdateStatus: boolean;
+  canCancelLine: boolean;
+  canCancelOrder: boolean;
+}
+
 export type KdsCancelTarget =
   | {
       kind: "ORDER";
@@ -63,7 +76,14 @@ interface RestaurantKdsState {
   stations: Array<{ id: string; name: string; code: string }>;
   floors: Array<{ id: string; name: string }>;
   isLoading: boolean;
+  hasLoadedOnce: boolean;
   error: string | null;
+  lastSyncedAt: number | null;
+
+  // Standalone display mode
+  displayToken: string | null;
+  displayConfig: KdsDisplayConfig | null;
+  displayErrorStatus: number | null;
 
   // Filters
   selectedStationId: string;
@@ -79,6 +99,7 @@ interface RestaurantKdsState {
   cancellingTarget: KdsCancelTarget | null;
 
   // Setters
+  setDisplayToken: (token: string | null) => void;
   setSelectedStationId: (id: string) => void;
   setSelectedFloorId: (id: string) => void;
   setSelectedOrderType: (type: string) => void;
@@ -104,7 +125,13 @@ export const useRestaurantKdsStore = create<RestaurantKdsState>((set, get) => ({
   stations: [],
   floors: [],
   isLoading: false,
+  hasLoadedOnce: false,
   error: null,
+  lastSyncedAt: null,
+
+  displayToken: null,
+  displayConfig: null,
+  displayErrorStatus: null,
 
   selectedStationId: "ALL",
   selectedFloorId: "ALL",
@@ -115,7 +142,30 @@ export const useRestaurantKdsStore = create<RestaurantKdsState>((set, get) => ({
 
   cancellingTarget: null,
 
-  setSelectedStationId: (selectedStationId) => set({ selectedStationId }),
+  setDisplayToken: (displayToken) =>
+    set({
+      displayToken,
+      displayConfig: null,
+      displayErrorStatus: null,
+      tickets: [],
+      servedTickets: [],
+      stations: [],
+      floors: [],
+      selectedStationId: "ALL",
+      selectedFloorId: "ALL",
+      selectedOrderType: "ALL",
+      hasLoadedOnce: false,
+      error: null,
+      lastSyncedAt: null,
+      cancellingTarget: null,
+    }),
+
+  setSelectedStationId: (selectedStationId) => {
+    const lockedStation = get().displayConfig?.stationId;
+    if (lockedStation) return;
+    set({ selectedStationId });
+    void get().loadKitchenData(false);
+  },
   setSelectedFloorId: (selectedFloorId) => set({ selectedFloorId }),
   setSelectedOrderType: (selectedOrderType) => set({ selectedOrderType }),
   setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
@@ -123,33 +173,103 @@ export const useRestaurantKdsStore = create<RestaurantKdsState>((set, get) => ({
   setCancellingTarget: (cancellingTarget) => set({ cancellingTarget }),
 
   loadKitchenData: async (includeMeta = false) => {
+    const state = get();
+    // Stop polling once a standalone display link is revoked/expired
+    if (state.displayToken && (state.displayErrorStatus === 401 || state.displayErrorStatus === 403)) {
+      return;
+    }
+
+    const prevTicketIds = new Set(state.tickets.map((t) => t.id));
+    const wasLoaded = state.hasLoadedOnce;
+
+    if (includeMeta && !wasLoaded) {
+      set({ isLoading: true });
+    }
+
     try {
-      const stationId = get().selectedStationId !== "ALL" ? get().selectedStationId : undefined;
-      if (includeMeta || get().stations.length === 0) {
-        const data = await restaurantPosRepository.fetchKitchenData(stationId);
+      const stationId = state.selectedStationId !== "ALL" ? state.selectedStationId : undefined;
+      let nextTickets: KitchenTicketItem[] = [];
+      let nextServed: KitchenTicketItem[] = [];
+
+      if (state.displayToken) {
+        const needMeta = includeMeta || !state.displayConfig;
+        const data = await apiClient.restaurant.getKdsDisplayTickets(state.displayToken, {
+          includeMeta: needMeta,
+          stationId,
+        });
+        nextTickets = data.tickets || [];
+        nextServed = data.served || [];
+
+        const nextConfig: KdsDisplayConfig | null = data.display ?? state.displayConfig;
         set({
-          tickets: data.tickets || [],
-          servedTickets: data.served || [],
+          tickets: nextTickets,
+          servedTickets: nextServed,
+          ...(needMeta
+            ? {
+                stations: data.stations || [],
+                floors: data.floors || [],
+                displayConfig: nextConfig,
+                selectedStationId: nextConfig?.stationId || state.selectedStationId,
+              }
+            : {}),
+          isLoading: false,
+          hasLoadedOnce: true,
+          error: null,
+          displayErrorStatus: null,
+          lastSyncedAt: Date.now(),
+        });
+      } else if (includeMeta || state.stations.length === 0) {
+        const data = await restaurantPosRepository.fetchKitchenData(stationId);
+        nextTickets = data.tickets || [];
+        nextServed = data.served || [];
+        set({
+          tickets: nextTickets,
+          servedTickets: nextServed,
           stations: data.stations || [],
           floors: data.floors || [],
+          isLoading: false,
+          hasLoadedOnce: true,
           error: null,
+          lastSyncedAt: Date.now(),
         });
       } else {
         const data = await restaurantPosRepository.fetchKitchenTickets(stationId);
+        nextTickets = data.tickets || [];
+        nextServed = data.served || [];
         set({
-          tickets: data.tickets || [],
-          servedTickets: data.served || [],
+          tickets: nextTickets,
+          servedTickets: nextServed,
+          isLoading: false,
+          hasLoadedOnce: true,
           error: null,
+          lastSyncedAt: Date.now(),
         });
       }
+
+      if (wasLoaded && get().soundEnabled && nextTickets.some((t) => !prevTicketIds.has(t.id))) {
+        playNotificationChime();
+      }
     } catch (err: any) {
-      set({ error: err.message || "Failed to poll kitchen tickets" });
+      const statusCode = err instanceof ApiError ? err.statusCode : null;
+      set({
+        isLoading: false,
+        hasLoadedOnce: true,
+        error: err?.message || "Failed to poll kitchen tickets",
+        ...(get().displayToken && (statusCode === 401 || statusCode === 403)
+          ? { displayErrorStatus: statusCode }
+          : {}),
+      });
     }
   },
 
   updateTicketStatus: async (ticketId, status) => {
+    const token = get().displayToken;
     try {
-      await restaurantPosRepository.updateKitchenTicketStatus(ticketId, status);
+      if (token) {
+        await apiClient.restaurant.updateKdsDisplayTicketStatus(token, ticketId, status);
+      } else {
+        await restaurantPosRepository.updateKitchenTicketStatus(ticketId, status);
+      }
       await get().loadKitchenData(false);
       return true;
     } catch (err: any) {
@@ -159,9 +279,17 @@ export const useRestaurantKdsStore = create<RestaurantKdsState>((set, get) => ({
   },
 
   updateLineStatus: async (ticketId, lineId, status, reason) => {
+    const token = get().displayToken;
     set((s) => ({ updatingLineIds: { ...s.updatingLineIds, [lineId]: true } }));
     try {
-      await restaurantPosRepository.updateKitchenTicketLineStatus(ticketId, lineId, status, reason);
+      if (token) {
+        await apiClient.restaurant.updateKdsDisplayLineStatus(token, ticketId, lineId, {
+          status,
+          reason,
+        });
+      } else {
+        await restaurantPosRepository.updateKitchenTicketLineStatus(ticketId, lineId, status, reason);
+      }
       await get().loadKitchenData(false);
       return true;
     } catch (err: any) {
@@ -179,19 +307,31 @@ export const useRestaurantKdsStore = create<RestaurantKdsState>((set, get) => ({
   submitCancelTarget: async (reason) => {
     const target = get().cancellingTarget;
     if (!target) return false;
+    const token = get().displayToken;
     try {
       if (target.kind === "LINE") {
-        await restaurantPosRepository.updateKitchenTicketLineStatus(
-          target.ticketId,
-          target.lineId,
-          "CANCELLED",
-          reason
-        );
+        if (token) {
+          await apiClient.restaurant.updateKdsDisplayLineStatus(token, target.ticketId, target.lineId, {
+            status: "CANCELLED",
+            reason,
+          });
+        } else {
+          await restaurantPosRepository.updateKitchenTicketLineStatus(
+            target.ticketId,
+            target.lineId,
+            "CANCELLED",
+            reason
+          );
+        }
         await get().loadKitchenData(false);
         set({ cancellingTarget: null });
         toast.success(`${target.itemName} cancelled. Waiter & guest notified.`);
       } else {
-        await restaurantPosRepository.cancelOrder(target.orderId, reason);
+        if (token) {
+          await apiClient.restaurant.cancelKdsDisplayOrder(token, target.orderId, reason);
+        } else {
+          await restaurantPosRepository.cancelOrder(target.orderId, reason);
+        }
         await get().loadKitchenData(false);
         set({ cancellingTarget: null });
         toast.success("Order cancelled. Waiter & guest notified.");
@@ -203,4 +343,3 @@ export const useRestaurantKdsStore = create<RestaurantKdsState>((set, get) => ({
     }
   },
 }));
-

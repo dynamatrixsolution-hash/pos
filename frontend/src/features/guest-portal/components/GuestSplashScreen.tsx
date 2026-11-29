@@ -32,7 +32,8 @@ export function GuestSplashScreen({
     const timer = setTimeout(() => {
       try {
         sessionStorage.setItem(key, "1");
-      } catch {}
+      } catch {
+      }
       setVisible(false);
     }, 1050);
     return () => clearTimeout(timer);

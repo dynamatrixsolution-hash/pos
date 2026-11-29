@@ -92,6 +92,7 @@ model Business {
   folioEntries               FolioEntry[]
   folioSettlementAllocations FolioSettlementAllocation[]
   qrLocations                QrLocation[]
+  kdsDisplayLinks            KdsDisplayLink[]
   guestAccessGrants          GuestAccessGrant[]
   guestSessions              GuestSession[]
   serviceRequests            ServiceRequest[]
@@ -194,6 +195,7 @@ model Branch {
   folioEntries               FolioEntry[]
   folioSettlementAllocations FolioSettlementAllocation[]
   qrLocations                QrLocation[]
+  kdsDisplayLinks            KdsDisplayLink[]
   guestAccessGrants          GuestAccessGrant[]
   guestSessions              GuestSession[]
   serviceRequests            ServiceRequest[]
@@ -269,6 +271,7 @@ model User {
   postedFolioEntries          FolioEntry[]                @relation("FolioEntryPostedBy")
   allocatedFolioSettlements   FolioSettlementAllocation[] @relation("FolioSettlementAllocatedBy")
   createdQrLocations          QrLocation[]                @relation("QrLocationCreatedBy")
+  createdKdsDisplayLinks      KdsDisplayLink[]            @relation("KdsDisplayLinkCreatedBy")
   revokedGuestAccessGrants    GuestAccessGrant[]          @relation("GuestAccessGrantRevokedBy")
   acknowledgedServiceRequests ServiceRequest[]            @relation("ServiceRequestAcknowledgedBy")
   resolvedServiceRequests     ServiceRequest[]            @relation("ServiceRequestResolvedBy")
@@ -1670,13 +1673,41 @@ model KitchenStation {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  routes    StationRoute[]
-  tickets   KitchenTicket[]
-  printJobs PrintJob[]
+  routes       StationRoute[]
+  tickets      KitchenTicket[]
+  printJobs    PrintJob[]
+  displayLinks KdsDisplayLink[]
 
   @@unique([businessId, id])
   @@unique([businessId, branchId, code])
   @@index([businessId, branchId, isActive])
+}
+
+model KdsDisplayLink {
+  id              String          @id @default(uuid())
+  businessId      String
+  business        Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branchId        String
+  branch          Branch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  stationId       String?
+  station         KitchenStation? @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  label           String
+  token           String          @unique
+  isActive        Boolean         @default(true)
+  canUpdateStatus Boolean         @default(true)
+  canCancelLine   Boolean         @default(true)
+  canCancelOrder  Boolean         @default(false)
+  expiresAt       DateTime?
+  revokedAt       DateTime?
+  lastSeenAt      DateTime?
+  rotationCount   Int             @default(1)
+  createdById     String?
+  createdBy       User?           @relation("KdsDisplayLinkCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([businessId, branchId])
+  @@index([stationId])
 }
 
 model StationRoute {

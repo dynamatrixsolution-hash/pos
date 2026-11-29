@@ -476,6 +476,90 @@ export class RestaurantEndpoints extends BaseApiClient {
     );
   }
 
+  // 5b. Admin KDS Display Links
+  async getKdsDisplayLinks() {
+    return this.request<{ links: any[] }>("/api/v1/restaurant/kds-links");
+  }
+
+  async createKdsDisplayLink(payload: {
+    label: string;
+    stationId?: string | null;
+    canUpdateStatus?: boolean;
+    canCancelLine?: boolean;
+    canCancelOrder?: boolean;
+    expiresInHours?: number | null;
+  }) {
+    return this.request<{ link: any }>("/api/v1/restaurant/kds-links", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateKdsDisplayLink(
+    id: string,
+    payload: {
+      label?: string;
+      stationId?: string | null;
+      isActive?: boolean;
+      canUpdateStatus?: boolean;
+      canCancelLine?: boolean;
+      canCancelOrder?: boolean;
+      expiresInHours?: number | null;
+      rotate?: boolean;
+    }
+  ) {
+    return this.request<{ link: any }>(`/api/v1/restaurant/kds-links/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async deleteKdsDisplayLink(id: string) {
+    return this.request<{ success: boolean }>(`/api/v1/restaurant/kds-links/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // 5c. Standalone KDS Display (Token-authenticated)
+  async getKdsDisplayTickets(token: string, opts?: { includeMeta?: boolean; stationId?: string }) {
+    const query = new URLSearchParams();
+    if (opts?.includeMeta) query.set("includeMeta", "1");
+    if (opts?.stationId && opts.stationId !== "ALL") query.set("stationId", opts.stationId);
+    const qs = query.toString();
+    return this.request<any>(`/api/v1/kds-display/tickets${qs ? `?${qs}` : ""}`, {
+      headers: { "x-kds-token": token },
+    });
+  }
+
+  async updateKdsDisplayTicketStatus(token: string, ticketId: string, status: string) {
+    return this.request<any>(`/api/v1/kds-display/tickets/${ticketId}/status`, {
+      method: "PATCH",
+      headers: { "x-kds-token": token },
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  async updateKdsDisplayLineStatus(
+    token: string,
+    ticketId: string,
+    lineId: string,
+    payload: { status: string; reason?: string }
+  ) {
+    return this.request<any>(`/api/v1/kds-display/tickets/${ticketId}/lines/${lineId}/status`, {
+      method: "PATCH",
+      headers: { "x-kds-token": token },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async cancelKdsDisplayOrder(token: string, orderId: string, reason?: string) {
+    return this.request<any>(`/api/v1/kds-display/orders/${orderId}/cancel`, {
+      method: "POST",
+      headers: { "x-kds-token": token },
+      body: JSON.stringify({ reason }),
+    });
+  }
+
   // 6. Restaurant Reports & Void Reconciliation
   async getRestaurantReports(params?: { startDate?: string; endDate?: string }) {
     const query = new URLSearchParams();
