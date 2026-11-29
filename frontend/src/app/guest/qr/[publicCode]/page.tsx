@@ -2587,7 +2587,7 @@ export default function GuestQrPortalPage() {
         )}
 
         {/* Main Content Body */}
-        <main className="flex-1 px-4 pt-4 pb-8 space-y-4">
+        <main className="flex-1 px-4 pt-3 pb-6 space-y-3">
           {/* =========================================================
               TAB 1: DIGITAL MENU & ORDERING (MENU)
              ========================================================= */}
@@ -2892,18 +2892,18 @@ export default function GuestQrPortalPage() {
                               <div
                                 key={item.id}
                                 onClick={() => handleSelectMenuItem(item)}
-                                className="guest-card p-3.5 sm:p-4 transition-colors cursor-pointer flex items-start justify-between gap-3 sm:gap-4"
+                                className="guest-card p-3 transition-colors cursor-pointer flex items-start justify-between gap-3"
                               >
-                                <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
-                                  <div className="space-y-1.5">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <h3 className="text-base font-semibold leading-snug">
+                                <div className="flex-1 min-w-0 flex flex-col justify-between gap-1.5">
+                                  <div className="space-y-1">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <h3 className="text-sm sm:text-base font-semibold leading-snug">
                                         {item.name}
                                       </h3>
                                       {tags.map((tag) => (
                                         <span
                                           key={tag}
-                                          className="text-xs font-medium px-2 py-0.5 rounded-[6px]"
+                                          className="text-xs font-medium px-1.5 py-0.5 rounded-[6px]"
                                           style={{
                                             backgroundColor: "var(--guest-surface-subtle)",
                                             color: "var(--guest-muted)",
@@ -2917,7 +2917,7 @@ export default function GuestQrPortalPage() {
 
                                     {item.description && (
                                       <p
-                                        className="text-sm font-normal line-clamp-2 leading-relaxed max-w-[65ch]"
+                                        className="text-xs sm:text-sm font-normal line-clamp-2 leading-snug max-w-[65ch]"
                                         style={{ color: "var(--guest-muted)" }}
                                       >
                                         {item.description}
@@ -2925,46 +2925,46 @@ export default function GuestQrPortalPage() {
                                     )}
                                   </div>
 
-                                  <div className="flex items-center flex-wrap gap-x-3 gap-y-1 pt-0.5">
+                                  <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5">
                                     <span
-                                      className="text-base font-semibold tabular-nums"
+                                      className="text-sm sm:text-base font-semibold tabular-nums"
                                       style={{ color: "var(--guest-accent-text)" }}
                                     >
                                       {formatNPR(item.basePrice)}
                                     </span>
                                     {item.prepTimeMinutes ? (
                                       <span
-                                        className="inline-flex items-center gap-1 text-xs sm:text-sm font-normal"
+                                        className="inline-flex items-center gap-1 text-xs font-normal"
                                         style={{ color: "var(--guest-muted)" }}
                                       >
                                         <Clock className="w-3.5 h-3.5 shrink-0" />
-                                        <span>{item.prepTimeMinutes} min</span>
+                                        <span>{item.prepTimeMinutes}m</span>
                                       </span>
                                     ) : null}
                                     {hasMods && (
                                       <span
-                                        className="text-xs sm:text-sm font-normal"
+                                        className="text-xs font-normal"
                                         style={{ color: "var(--guest-muted)" }}
                                       >
-                                        Customizable
+                                        Options
                                       </span>
                                     )}
                                   </div>
                                 </div>
 
-                                {/* Concentric Inner Radius + 44px Tap Targets */}
-                                <div className="flex flex-col items-end gap-2 shrink-0">
+                                {/* Compact Thumbnail + 44px Tap Target */}
+                                <div className="flex flex-col items-end gap-1.5 shrink-0">
                                   <div
-                                    className="relative w-24 h-24 rounded-[8px] overflow-hidden"
+                                    className="relative w-20 h-20 rounded-[8px] overflow-hidden"
                                     style={{
                                       backgroundColor: "var(--guest-surface-subtle)",
                                       border: "1px solid var(--guest-border)",
                                     }}
                                   >
-                                    <FoodImage item={item} iconClassName="w-8 h-8" />
+                                    <FoodImage item={item} iconClassName="w-7 h-7" />
                                     {item.isAvailable === false && (
                                       <div className="absolute inset-0 bg-[#181412]/70 flex items-center justify-center">
-                                        <span className="text-xs font-semibold uppercase text-[#FFFCF7] px-2 py-1 rounded-[6px] bg-[#9E2625]">
+                                        <span className="text-xs font-semibold uppercase text-[#FFFCF7] px-1.5 py-0.5 rounded-[6px] bg-[#9E2625]">
                                           Sold Out
                                         </span>
                                       </div>
@@ -3035,16 +3035,9 @@ export default function GuestQrPortalPage() {
               TAB 2: LIVE ORDER TRACKER (TRACKER)
              ========================================================= */}
           {activeTab === "TRACKER" && (
-            <div className="space-y-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-base font-extrabold text-[#292320]">
-                    Live Kitchen Order Tracker
-                  </h2>
-                  <p className="text-xs text-[#71675E] mt-0.5">
-                    Real-time status from waiter confirmation to your {isRoomQr ? "room" : "table"}
-                  </p>
-                </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-base font-bold text-[#292320]">Order Tracker</h2>
                 {(sessionToken || orders.length > 0) && (
                   <button
                     type="button"
@@ -3351,16 +3344,8 @@ export default function GuestQrPortalPage() {
               TAB 3: SERVICE REQUESTS & WAITER CALL (SERVICES)
              ========================================================= */}
           {activeTab === "SERVICES" && (
-            <div className="space-y-4">
-              <div>
-                <h2 className="text-base font-extrabold text-[#1E1B18]">
-                  Concierge & Service Requests
-                </h2>
-                <p className="text-xs text-[#6E655F]">
-                  One-tap requests routed directly to our staff console (rate-limited to 1 call per
-                  3 mins)
-                </p>
-              </div>
+            <div className="space-y-3">
+              <h2 className="text-base font-bold text-[#292320]">Service Requests</h2>
 
               {isRoomQr && !isVerified && (
                 <div className="bg-[#FFFCF7] rounded-lg p-4 border border-[#A77B38] flex items-center justify-between gap-3">
@@ -3407,20 +3392,17 @@ export default function GuestQrPortalPage() {
                     [
                       {
                         type: "WAITER_CALL" as ServiceRequestType,
-                        title: "Call Waiter / Attendant",
-                        desc: "Summon a server to your location",
+                        title: "Call Waiter",
                         icon: Bell,
                       },
                       {
                         type: "WATER_REFILL" as ServiceRequestType,
-                        title: "Water Refill / Beverages",
-                        desc: "Request fresh drinking water at your table or room",
+                        title: "Water Refill",
                         icon: Droplets,
                       },
                       {
                         type: "BILL_REQUEST" as ServiceRequestType,
-                        title: "Request Physical Bill",
-                        desc: "Ask staff to bring your printed check",
+                        title: "Request Bill",
                         icon: Receipt,
                       },
                     ] as const
@@ -3435,16 +3417,13 @@ export default function GuestQrPortalPage() {
                         type="button"
                         disabled={busy || cd > 0}
                         onClick={() => handleTriggerServiceRequest(card.type)}
-                        className="w-full text-left bg-[#FFFCF7] rounded-lg p-3.5 border border-[#D8CEC1] hover:border-[#6B2837] flex items-center justify-between gap-3 disabled:opacity-60 transition cursor-pointer"
+                        className="w-full text-left bg-[#FFFCF7] rounded-lg px-3.5 py-2.5 border border-[#D8CEC1] hover:border-[#6B2837] flex items-center justify-between gap-3 disabled:opacity-60 transition cursor-pointer"
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="w-10 h-10 rounded-lg bg-[#F7F3EC] border border-[#D8CEC1] flex items-center justify-center text-[#6B2837] shrink-0">
-                            <Icon className="w-5 h-5" />
+                          <div className="w-9 h-9 rounded-md bg-[#F7F3EC] border border-[#D8CEC1] flex items-center justify-center text-[#6B2837] shrink-0">
+                            <Icon className="w-4 h-4" />
                           </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-bold text-[#292320] leading-snug">{card.title}</p>
-                            <p className="text-xs text-[#71675E] leading-snug mt-0.5">{card.desc}</p>
-                          </div>
+                          <p className="text-sm font-semibold text-[#292320] truncate">{card.title}</p>
                         </div>
                         <span className="min-h-[36px] inline-flex items-center px-3 rounded-md text-xs font-bold bg-[#F7F3EC] text-[#6B2837] border border-[#D8CEC1] shrink-0 whitespace-nowrap">
                           {cd > 0 ? `Wait ${formatCooldown(cd)}` : busy ? "Sending..." : "Request"}
@@ -3594,16 +3573,11 @@ export default function GuestQrPortalPage() {
               TAB 4: TABLE BILL REVIEW (BILL - Table QR)
              ========================================================= */}
           {activeTab === "BILL" && !isRoomQr && (
-            <div className="space-y-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-base font-extrabold text-[#292320]">
-                    Table {qrLocation.table?.tableNumber || ""} Bill
-                  </h2>
-                  <p className="text-xs text-[#71675E] mt-0.5">
-                    Real-time order summary & dining charges
-                  </p>
-                </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-base font-bold text-[#292320]">
+                  Table {qrLocation.table?.tableNumber || ""} Bill
+                </h2>
                 {sessionToken && (
                   <button
                     type="button"
@@ -3641,21 +3615,18 @@ export default function GuestQrPortalPage() {
                       0
                     );
                     return (
-                      <div className="rounded-lg bg-[#6B2837] text-[#FFFCF7] p-5 border border-[#8B3547] space-y-2.5">
+                      <div className="rounded-lg bg-[#6B2837] text-[#FFFCF7] p-4 border border-[#8B3547] space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-bold uppercase tracking-wider text-[#F3E5AB]">
                             Table {qrLocation.table?.tableNumber} Total
                           </span>
-                          <span className="px-2.5 py-0.5 rounded-md bg-white/15 text-xs font-bold whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded-md bg-white/15 text-xs font-bold whitespace-nowrap">
                             {orders.length} {orders.length === 1 ? "Order" : "Orders"}
                           </span>
                         </div>
                         <div className="text-2xl font-black tabular-nums">
                           {formatNPR(fromCents(totalBillCents))}
                         </div>
-                        <p className="text-xs text-[#FFFCF7]/85">
-                          Taxes and restaurant service charge included where applicable.
-                        </p>
                       </div>
                     );
                   })()}
@@ -3745,32 +3716,24 @@ export default function GuestQrPortalPage() {
                   )}
 
                   {/* 1-Tap Bill Settlement Request */}
-                  <div className="rounded-lg bg-[#FFFCF7] border border-[#D8CEC1] p-4 space-y-2.5">
-                    <p className="text-sm font-bold text-[#292320]">
-                      Ready to settle payment?
-                    </p>
-                    <p className="text-xs text-[#71675E] leading-relaxed">
-                      Tap below to alert your waiter or cashier to bring the final tax invoice to your table.
-                    </p>
-                    <button
-                      type="button"
-                      disabled={
-                        sendingRequestType === "BILL_REQUEST" ||
-                        (cooldowns["BILL_REQUEST"] || 0) > 0
-                      }
-                      onClick={() => handleTriggerServiceRequest("BILL_REQUEST")}
-                      className="w-full min-h-[44px] px-4 rounded-lg bg-[#6B2837] text-[#FFFCF7] font-bold text-xs hover:bg-[#541E2A] transition disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
-                    >
-                      <Receipt className="w-4 h-4 shrink-0" />
-                      <span>
-                        {(cooldowns["BILL_REQUEST"] || 0) > 0
-                          ? `Bill Requested (${formatCooldown(cooldowns["BILL_REQUEST"])})`
-                          : sendingRequestType === "BILL_REQUEST"
-                          ? "Calling Staff..."
-                          : "Request Physical Bill at Table"}
-                      </span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    disabled={
+                      sendingRequestType === "BILL_REQUEST" ||
+                      (cooldowns["BILL_REQUEST"] || 0) > 0
+                    }
+                    onClick={() => handleTriggerServiceRequest("BILL_REQUEST")}
+                    className="w-full min-h-[44px] px-4 rounded-lg bg-[#6B2837] text-[#FFFCF7] font-bold text-xs hover:bg-[#541E2A] transition disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+                  >
+                    <Receipt className="w-4 h-4 shrink-0" />
+                    <span>
+                      {(cooldowns["BILL_REQUEST"] || 0) > 0
+                        ? `Bill Requested (${formatCooldown(cooldowns["BILL_REQUEST"])})`
+                        : sendingRequestType === "BILL_REQUEST"
+                        ? "Calling Staff..."
+                        : "Request Physical Bill"}
+                    </span>
+                  </button>
                 </div>
               )}
             </div>
@@ -3998,12 +3961,9 @@ export default function GuestQrPortalPage() {
             </div>
           )}
 
-          {/* Legal & Privacy Footer */}
-          <footer className="pt-5 pb-4 border-t border-[#D8CEC1] text-center space-y-1 text-xs text-[#71675E]">
-            <p className="font-medium text-[#292320]">
-              {qrLocation.business.name} • Secure Guest Self-Service Portal
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-x-2">
+          {/* Minimal Legal Footer */}
+          <footer className="pt-3 pb-2 border-t border-[#D8CEC1] text-center text-xs text-[#71675E]">
+            <div className="flex items-center justify-center gap-2">
               <a href="/terms" className="inline-flex items-center min-h-[44px] px-2 hover:text-[#292320] underline">
                 Terms of Service
               </a>
@@ -4012,7 +3972,6 @@ export default function GuestQrPortalPage() {
                 Privacy Policy
               </a>
             </div>
-            <p className="text-xs text-[#71675E]">Room &amp; Table Data Protected</p>
           </footer>
         </main>
 
@@ -4022,8 +3981,7 @@ export default function GuestQrPortalPage() {
             <button
               type="button"
               onClick={() => setIsCartOpen(true)}
-              className="guest-btn-primary w-full min-h-[52px] px-4 rounded-[12px] flex items-center justify-between cursor-pointer"
-              style={{ boxShadow: "var(--guest-shadow-soft)" }}
+              className="guest-btn-primary w-full min-h-[48px] px-4 rounded-[10px] flex items-center justify-between cursor-pointer"
             >
               <div className="flex items-center gap-3">
                 <span

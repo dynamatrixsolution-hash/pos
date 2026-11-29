@@ -31,18 +31,18 @@ export function GuestSettledThankYouCard({
   onScanNewTable,
 }: GuestSettledThankYouCardProps) {
   return (
-    <div className="min-h-[85dvh] flex items-center justify-center px-4 py-8">
+    <div className="min-h-[85dvh] flex items-center justify-center px-4 py-6">
       <div className="guest-card w-full max-w-md overflow-hidden">
         {/* Restaurant Identity Header */}
         <div
-          className="p-6 text-center space-y-3"
+          className="p-5 text-center space-y-2.5"
           style={{
             backgroundColor: "var(--guest-surface-subtle)",
             borderBottom: "1px solid var(--guest-border)",
           }}
         >
           <div
-            className="w-16 h-16 rounded-[12px] mx-auto flex items-center justify-center overflow-hidden"
+            className="w-12 h-12 rounded-[8px] mx-auto flex items-center justify-center overflow-hidden"
             style={{
               backgroundColor: "var(--guest-surface)",
               border: "1px solid var(--guest-border)",
@@ -55,102 +55,89 @@ export function GuestSettledThankYouCard({
                 className="w-full h-full object-cover"
               />
             ) : (
-              <UtensilsCrossed className="w-7 h-7" style={{ color: "var(--guest-accent)" }} />
+              <UtensilsCrossed className="w-5 h-5" style={{ color: "var(--guest-accent)" }} />
             )}
           </div>
 
           <span
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-[8px] text-sm font-semibold"
+            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[6px] text-xs font-semibold"
             style={{
               backgroundColor: "var(--guest-success-bg)",
               color: "var(--guest-success)",
               border: "1px solid var(--guest-success-border)",
             }}
           >
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>Bill Settled</span>
           </span>
 
-          <div className="space-y-1">
-            <h1 className="text-xl font-semibold leading-snug">
-              Thank you for dining with {businessName}
+          <div className="space-y-0.5">
+            <h1 className="text-lg font-semibold leading-snug">
+              Thank you for dining with us
             </h1>
-            {branchName && (
-              <p className="text-sm font-normal" style={{ color: "var(--guest-muted)" }}>
-                {branchName}
-                {tableLabel ? ` • ${tableLabel}` : ""}
-              </p>
-            )}
+            <p className="text-xs font-normal" style={{ color: "var(--guest-muted)" }}>
+              {businessName}
+              {branchName ? ` • ${branchName}` : ""}
+              {tableLabel ? ` • ${tableLabel}` : ""}
+            </p>
           </div>
-
-          <p
-            className="text-base font-normal max-w-[60ch] mx-auto"
-            style={{ color: "var(--guest-muted)" }}
-          >
-            It was a pleasure serving you today. We hope every dish brought warmth to your table and look forward to welcoming you back soon.
-          </p>
         </div>
 
-        {/* Actions: One filled primary CTA + clean secondary actions */}
-        <div className="p-4 space-y-4">
+        {/* Actions */}
+        <div className="p-4 space-y-3">
           {hasGoogleReview && onRateGoogle && (
             <button
               type="button"
               onClick={onRateGoogle}
-              className="guest-btn-primary w-full px-4 inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="guest-btn-primary w-full px-4 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Star className="w-5 h-5 shrink-0" />
-              <span>Share Your Experience on Google</span>
+              <Star className="w-4 h-4 shrink-0" />
+              <span>Rate Us on Google</span>
             </button>
           )}
 
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-center" style={{ color: "var(--guest-muted)" }}>
-              Order again anytime for delivery or pickup
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {deliveryEnabled && (
-                <button
-                  type="button"
-                  onClick={onStartDelivery}
-                  className={
-                    !hasGoogleReview
-                      ? "guest-btn-primary px-3 inline-flex items-center justify-center gap-2 cursor-pointer"
-                      : "guest-btn-secondary px-3 inline-flex items-center justify-center gap-2 cursor-pointer"
-                  }
-                >
-                  <Truck className="w-4 h-4 shrink-0" />
-                  <span>Delivery</span>
-                </button>
-              )}
-              {takeawayEnabled && (
-                <button
-                  type="button"
-                  onClick={onStartTakeaway}
-                  className="guest-btn-secondary px-3 inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <ShoppingBag
-                    className="w-4 h-4 shrink-0"
-                    style={{ color: "var(--guest-accent)" }}
-                  />
-                  <span>Takeaway</span>
-                </button>
-              )}
-            </div>
+          <div className="grid grid-cols-2 gap-2">
+            {deliveryEnabled && (
+              <button
+                type="button"
+                onClick={onStartDelivery}
+                className={
+                  !hasGoogleReview
+                    ? "guest-btn-primary px-3 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                    : "guest-btn-secondary px-3 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                }
+              >
+                <Truck className="w-4 h-4 shrink-0" />
+                <span>Delivery</span>
+              </button>
+            )}
+            {takeawayEnabled && (
+              <button
+                type="button"
+                onClick={onStartTakeaway}
+                className="guest-btn-secondary px-3 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <ShoppingBag
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: "var(--guest-accent)" }}
+                />
+                <span>Takeaway</span>
+              </button>
+            )}
           </div>
 
           <div
-            className="pt-3 text-center"
+            className="pt-2 text-center"
             style={{ borderTop: "1px solid var(--guest-border)" }}
           >
             <button
               type="button"
               onClick={onScanNewTable}
-              className="min-h-[44px] px-3 text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-3 text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
               style={{ color: "var(--guest-muted)" }}
             >
               <QrCode className="w-4 h-4 shrink-0" />
-              <span>Dining again? Scan an available table QR</span>
+              <span>Scan Another Table QR</span>
             </button>
           </div>
         </div>

@@ -528,8 +528,8 @@
   --guest-shadow-soft: 0 10px 30px -12px rgba(41, 35, 32, 0.08);
   --guest-ring: #6B2837;
 
-  /* Concentric Radii (Inner = Outer - Padding) */
-  --guest-radius-outer: 16px;
+  /* Concentric Radii (Crisp minimalist geometry) */
+  --guest-radius-outer: 10px;
   --guest-radius-inner: 8px;
 
   /* Operational Status Tokens (4.5:1+ contrast) */
@@ -700,7 +700,6 @@
   background-color: var(--guest-surface);
   border: 1px solid var(--guest-border);
   border-radius: var(--guest-radius-outer);
-  box-shadow: var(--guest-shadow-soft);
 }
 
 .guest-btn-primary {
