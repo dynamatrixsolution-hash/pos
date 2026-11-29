@@ -1,27 +1,28 @@
 "use client";
 
 import React, { useState } from "react";
-import { Volume2, VolumeX, Maximize2, Minimize2, RefreshCw, Link2 } from "lucide-react";
+import { Volume2, VolumeX, Maximize2, Minimize2, RefreshCw, Monitor } from "lucide-react";
 import { useRestaurantKdsStore } from "../../state/restaurant-kds.store";
 
 const ORDER_TYPES = [
-  { id: "ALL", label: "All order types" },
-  { id: "DINE_IN", label: "Dine-in" },
+  { id: "ALL", label: "All Types" },
+  { id: "DINE_IN", label: "Dine-In" },
   { id: "TAKEAWAY", label: "Takeaway" },
   { id: "DELIVERY", label: "Delivery" },
 ];
 
-const selectClass =
-  "h-8 pl-2.5 pr-7 rounded-md border-0 bg-[#EEE7DD]/70 hover:bg-[#EEE7DD] text-xs font-medium text-[#292320] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#6B2837] cursor-pointer transition-colors";
-
-const iconButtonClass =
-  "h-8 w-8 rounded-md inline-flex items-center justify-center text-[#71675E] hover:bg-[#EEE7DD] hover:text-[#292320] transition-colors cursor-pointer";
-
-function countRounds(list: { id: string; order?: { id?: string; orderNumber?: string }; round?: { roundNumber: number } }[]) {
-  return new Set(list.map((t) => `${t.order?.id || t.order?.orderNumber || t.id}_R${t.round?.roundNumber || 1}`)).size;
+function countRounds(
+  list: { id: string; order?: { id?: string; orderNumber?: string }; round?: { roundNumber: number } }[]
+) {
+  return new Set(
+    list.map((t) => `${t.order?.id || t.order?.orderNumber || t.id}_R${t.round?.roundNumber || 1}`)
+  ).size;
 }
 
-export const KdsHeader: React.FC<{ onOpenDisplayLinks?: () => void }> = ({ onOpenDisplayLinks }) => {
+export const KdsHeader: React.FC<{
+  isStandalone?: boolean;
+  onOpenDisplayLinks?: () => void;
+}> = ({ isStandalone = false, onOpenDisplayLinks }) => {
   const tickets = useRestaurantKdsStore((s) => s.tickets);
   const servedTickets = useRestaurantKdsStore((s) => s.servedTickets);
   const stations = useRestaurantKdsStore((s) => s.stations);
@@ -70,63 +71,85 @@ export const KdsHeader: React.FC<{ onOpenDisplayLinks?: () => void }> = ({ onOpe
 
   const isStationLocked = Boolean(displayConfig?.stationId);
 
-  const tabs = [
-    { id: "ACTIVE" as const, label: "Active", count: activeCount },
-    { id: "SERVED" as const, label: "Served", count: servedCount },
-  ];
+  const selectClass =
+    "h-8 px-2.5 rounded-[4px] border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F7F3EC] text-xs font-medium text-[#292320] focus:border-[#6B2837] focus:outline-none cursor-pointer transition-colors";
+
+  const iconBtnClass =
+    "h-8 w-8 rounded-[4px] border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F7F3EC] inline-flex items-center justify-center text-[#71675E] hover:text-[#292320] transition-colors cursor-pointer";
 
   return (
-    <header className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-[#E5DCCF] pb-4 select-none">
-      {displayConfig && (
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="text-base font-semibold text-[#292320] truncate capitalize">
-              {displayConfig.label}
-            </h1>
-            <span
-              className={`h-1.5 w-1.5 rounded-full shrink-0 ${error ? "bg-[#946000]" : "bg-[#28634B]"}`}
-              title={error ? "Reconnecting" : "Live"}
-              aria-label={error ? "Reconnecting" : "Live"}
-            />
+    <header
+      className={`bg-[#FFFCF7] border-b border-[#D8CEC1] px-5 py-3 flex flex-wrap items-center justify-between gap-4 select-none ${
+        isStandalone ? "" : ""
+      }`}
+    >
+      {/* Left: Brand / Display Identity + Active/Served Switcher */}
+      <div className="flex items-center gap-4 flex-wrap">
+        {displayConfig ? (
+          <div className="flex items-center gap-3 pr-4 border-r border-[#E5DCCF]">
+            <div className="leading-tight">
+              <div className="flex items-center gap-2">
+                <h1 className="text-sm font-bold text-[#292320] capitalize">
+                  {displayConfig.label}
+                </h1>
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#71675E]">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      error ? "bg-[#946000]" : "bg-[#28634B]"
+                    }`}
+                  />
+                  {error ? "Reconnecting" : "Live"}
+                </span>
+              </div>
+              <p className="text-[11px] text-[#71675E]">
+                {displayConfig.branchName}
+                {isStationLocked && displayConfig.stationName ? ` · ${displayConfig.stationName}` : ""}
+              </p>
+            </div>
           </div>
-          <p className="text-xs text-[#71675E] truncate">
-            {displayConfig.branchName}
-            {isStationLocked && displayConfig.stationName ? ` · ${displayConfig.stationName}` : ""}
-          </p>
+        ) : (
+          <div className="pr-4 border-r border-[#E5DCCF]">
+            <h1 className="text-sm font-bold text-[#292320]">Kitchen Display</h1>
+          </div>
+        )}
+
+        {/* Active / Served Segmented Control */}
+        <div className="inline-flex items-center rounded-[4px] bg-[#EEE7DD] p-0.5">
+          <button
+            type="button"
+            onClick={() => setActiveTab("ACTIVE")}
+            className={`h-7 px-3 rounded-[3px] text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
+              activeTab === "ACTIVE"
+                ? "bg-[#6B2837] text-[#FFFCF7]"
+                : "text-[#71675E] hover:text-[#292320]"
+            }`}
+          >
+            Active ({activeCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("SERVED")}
+            className={`h-7 px-3 rounded-[3px] text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
+              activeTab === "SERVED"
+                ? "bg-[#6B2837] text-[#FFFCF7]"
+                : "text-[#71675E] hover:text-[#292320]"
+            }`}
+          >
+            Served ({servedCount})
+          </button>
         </div>
-      )}
+      </div>
 
-      <nav className="flex items-center gap-5" aria-label="Order view">
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              aria-pressed={isActive}
-              className={`h-8 inline-flex items-center gap-1.5 border-b-2 text-sm transition-colors cursor-pointer ${
-                isActive
-                  ? "border-[#6B2837] text-[#292320] font-semibold"
-                  : "border-transparent text-[#71675E] hover:text-[#292320]"
-              }`}
-            >
-              {tab.label}
-              <span className="text-xs font-medium text-[#71675E] tabular-nums">{tab.count}</span>
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="flex flex-wrap items-center gap-2">
-        {!isStationLocked && (
+      {/* Right: Filters + Controls */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {!isStationLocked && stations.length > 1 && (
           <select
             aria-label="Filter by station"
             value={selectedStationId}
             onChange={(e) => setSelectedStationId(e.target.value)}
             className={selectClass}
           >
-            <option value="ALL">All stations</option>
+            <option value="ALL">All Stations ({stations.length})</option>
             {stations.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -142,7 +165,7 @@ export const KdsHeader: React.FC<{ onOpenDisplayLinks?: () => void }> = ({ onOpe
             onChange={(e) => setSelectedFloorId(e.target.value)}
             className={selectClass}
           >
-            <option value="ALL">All floors</option>
+            <option value="ALL">All Floors ({floors.length})</option>
             {floors.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
@@ -163,45 +186,52 @@ export const KdsHeader: React.FC<{ onOpenDisplayLinks?: () => void }> = ({ onOpe
             </option>
           ))}
         </select>
-      </div>
 
-      <div className="ml-auto flex items-center gap-1">
+        <div className="h-5 w-px bg-[#E5DCCF] mx-1 hidden sm:block" />
+
         {onOpenDisplayLinks && (
           <button
             type="button"
             onClick={onOpenDisplayLinks}
-            className="h-8 px-2.5 mr-1 rounded-md inline-flex items-center gap-1.5 text-xs font-medium text-[#292320] hover:bg-[#EEE7DD] transition-colors cursor-pointer"
+            className="h-8 px-3 rounded-[4px] border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F7F3EC] text-xs font-semibold text-[#292320] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <Link2 className="h-3.5 w-3.5 text-[#71675E]" />
-            Display links
+            <Monitor className="h-3.5 w-3.5 text-[#6B2837]" />
+            Display Links
           </button>
         )}
+
         <button
           type="button"
           onClick={() => setSoundEnabled(!soundEnabled)}
           aria-label={soundEnabled ? "Mute new order sound" : "Enable new order sound"}
           title={soundEnabled ? "Sound on" : "Muted"}
-          className={iconButtonClass}
+          className={iconBtnClass}
         >
-          {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4 text-[#B33432]" />}
+          {soundEnabled ? (
+            <Volume2 className="h-3.5 w-3.5 text-[#292320]" />
+          ) : (
+            <VolumeX className="h-3.5 w-3.5 text-[#B33432]" />
+          )}
         </button>
+
         <button
           type="button"
           onClick={toggleFullscreen}
           aria-label="Toggle fullscreen"
           title="Fullscreen"
-          className={iconButtonClass}
+          className={iconBtnClass}
         >
-          {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
         </button>
+
         <button
           type="button"
           onClick={() => void loadKitchenData(false)}
           aria-label="Refresh orders"
           title="Refresh"
-          className={iconButtonClass}
+          className={iconBtnClass}
         >
-          <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
         </button>
       </div>
     </header>

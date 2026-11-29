@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { RotateCcw, X } from "lucide-react";
+import { Clock, RotateCcw, UtensilsCrossed, X } from "lucide-react";
 import {
   useRestaurantKdsStore,
   KitchenTicketItem,
@@ -43,7 +43,6 @@ function formatElapsedTime(isoDate: string, now: number) {
   return { display, isDelayed: totalMins >= 15, isWarning: totalMins >= 8 && totalMins < 15 };
 }
 
-/** Strips internal routing tags like [DINE-IN] so chefs only see real notes & parcel tags. */
 function parseLineNote(raw?: string | null): { isParcel: boolean; cleanNote: string } {
   if (!raw) return { isParcel: false, cleanNote: "" };
   return {
@@ -67,7 +66,6 @@ function getShortRef(ticket: KitchenTicketItem): string {
   return `#${parts[parts.length - 1] || ref.slice(0, 6)}`;
 }
 
-/** Consolidated status for a round split across several stations. */
 function resolveGroupStatus(tickets: KitchenTicketItem[]): KdsStatus {
   const statuses = tickets.map((t) => t.status);
   if (statuses.every((s) => s === "SERVED")) return "SERVED";
@@ -76,26 +74,24 @@ function resolveGroupStatus(tickets: KitchenTicketItem[]): KdsStatus {
   return "QUEUED";
 }
 
-const LINE_STATUS: Record<KdsStatus, { label: string; dot: string }> = {
-  QUEUED: { label: "New", dot: "bg-[#D8CEC1]" },
-  PREPARING: { label: "Cooking", dot: "bg-[#946000]" },
-  READY: { label: "Ready", dot: "bg-[#28634B]" },
-  SERVED: { label: "Served", dot: "bg-[#D8CEC1]" },
-  CANCELLED: { label: "Cancelled", dot: "bg-[#B33432]" },
+const LINE_STATUS: Record<KdsStatus, { label: string; dot: string; text: string }> = {
+  QUEUED: { label: "New", dot: "bg-[#6B2837]", text: "text-[#71675E]" },
+  PREPARING: { label: "Cooking", dot: "bg-[#946000]", text: "text-[#946000]" },
+  READY: { label: "Ready", dot: "bg-[#28634B]", text: "text-[#28634B]" },
+  SERVED: { label: "Served", dot: "bg-[#71675E]", text: "text-[#71675E]" },
+  CANCELLED: { label: "Cancelled", dot: "bg-[#B33432]", text: "text-[#B33432]" },
 };
 
-/** Next single-tap step for a dish line. */
 const LINE_NEXT: Partial<Record<KdsStatus, { status: "PREPARING" | "READY" | "SERVED"; label: string }>> = {
   QUEUED: { status: "PREPARING", label: "Start" },
   PREPARING: { status: "READY", label: "Ready" },
   READY: { status: "SERVED", label: "Serve" },
 };
 
-/** Next bulk step for the whole ticket. */
 const GROUP_NEXT: Partial<Record<KdsStatus, { status: "PREPARING" | "READY" | "SERVED"; label: string }>> = {
-  QUEUED: { status: "PREPARING", label: "Start all" },
-  PREPARING: { status: "READY", label: "Mark all ready" },
-  READY: { status: "SERVED", label: "Serve all" },
+  QUEUED: { status: "PREPARING", label: "Start All" },
+  PREPARING: { status: "READY", label: "Mark All Ready" },
+  READY: { status: "SERVED", label: "Serve All" },
 };
 
 export const KdsTicketGrid: React.FC = () => {
@@ -134,7 +130,6 @@ export const KdsTicketGrid: React.FC = () => {
 
     const groups = new Map<string, TicketGroup>();
     for (const ticket of filtered) {
-      // A single station view shows one card per ticket; "All stations" merges a round across stations.
       const key =
         selectedStationId !== "ALL"
           ? ticket.id
@@ -171,14 +166,17 @@ export const KdsTicketGrid: React.FC = () => {
 
   if (groupedRounds.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center py-24 text-center">
-        <p className="text-sm font-medium text-[#292320]">
-          {activeTab === "ACTIVE" ? "No active orders" : "No served orders yet"}
+      <div className="flex flex-1 flex-col items-center justify-center py-20 text-center">
+        <div className="h-11 w-11 rounded-[6px] border border-[#D8CEC1] bg-[#FFFCF7] flex items-center justify-center text-[#71675E] mb-3">
+          <UtensilsCrossed className="h-5 w-5" />
+        </div>
+        <p className="text-sm font-semibold text-[#292320]">
+          {activeTab === "ACTIVE" ? "No Active Orders" : "No Served Orders"}
         </p>
         <p className="mt-1 text-xs text-[#71675E]">
           {activeTab === "ACTIVE"
-            ? "New orders will appear here automatically."
-            : "Completed rounds will be listed here."}
+            ? "Incoming dine-in, takeaway, and delivery tickets will appear here."
+            : "Completed order rounds will appear here."}
         </p>
       </div>
     );
@@ -193,19 +191,30 @@ export const KdsTicketGrid: React.FC = () => {
         const isLive = activeTab === "ACTIVE" && !isServed;
         const destinationLabel = getDestinationLabel(ticket);
         const activeLines = group.allLines.filter((l) => l.status !== "CANCELLED").length;
-        const stationLabel =
-          group.isConsolidated ? `${group.tickets.length} stations` : ticket.station?.name || "Kitchen";
+        const stationLabel = group.isConsolidated
+          ? `${group.tickets.length} Stations`
+          : ticket.station?.name || "Kitchen";
         const groupNext = GROUP_NEXT[group.status];
         const showCancelOrder = canCancelOrder && activeTab === "ACTIVE" && Boolean(ticket.order?.id);
         const showFooter = (canUpdateStatus && (groupNext || isServed)) || showCancelOrder;
 
+        const topBarClass = !isLive
+          ? "border-t-2 border-t-[#D8CEC1]"
+          : timeInfo.isDelayed
+          ? "border-t-2 border-t-[#B33432]"
+          : group.status === "READY"
+          ? "border-t-2 border-t-[#28634B]"
+          : group.status === "PREPARING"
+          ? "border-t-2 border-t-[#946000]"
+          : "border-t-2 border-t-[#6B2837]";
+
         const timerClass = !isLive
           ? "text-[#71675E]"
           : timeInfo.isDelayed
-          ? "text-[#B33432] font-semibold"
+          ? "text-[#B33432]"
           : timeInfo.isWarning
-          ? "text-[#946000] font-semibold"
-          : "text-[#71675E]";
+          ? "text-[#946000]"
+          : "text-[#292320]";
 
         const advanceGroup = (status: "PREPARING" | "READY" | "SERVED") => {
           for (const t of group.tickets) void updateTicketStatus(t.id, status);
@@ -214,25 +223,35 @@ export const KdsTicketGrid: React.FC = () => {
         return (
           <article
             key={group.key}
-            className="flex flex-col rounded-md border border-[#E5DCCF] bg-[#FFFCF7]"
+            className={`flex flex-col rounded-[6px] border border-[#D8CEC1] bg-[#FFFCF7] overflow-hidden ${topBarClass}`}
           >
-            <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
+            {/* Card Header */}
+            <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3 border-b border-[#EEE7DD]">
               <div className="min-w-0">
-                <h3 className="text-base font-semibold text-[#292320] truncate">{destinationLabel}</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-bold text-[#292320] truncate">
+                    {destinationLabel}
+                  </h3>
+                  <span className="text-xs font-mono text-[#71675E] tabular-nums shrink-0">
+                    {getShortRef(ticket)}
+                  </span>
+                </div>
                 <p className="mt-0.5 text-xs text-[#71675E] tabular-nums truncate">
-                  {getShortRef(ticket)} · Round {ticket.round?.roundNumber || 1} · {stationLabel} ·{" "}
-                  {activeLines} {activeLines === 1 ? "item" : "items"}
+                  Round {ticket.round?.roundNumber || 1} · {stationLabel} · {activeLines}{" "}
+                  {activeLines === 1 ? "item" : "items"}
                 </p>
               </div>
               <span
-                className={`text-sm tabular-nums shrink-0 ${timerClass}`}
+                className={`inline-flex items-center gap-1 text-xs font-mono font-semibold tabular-nums shrink-0 ${timerClass}`}
                 title={`Ordered at ${new Date(group.createdAt).toLocaleTimeString()}`}
               >
+                {!isServed && <Clock className="h-3.5 w-3.5" />}
                 {isServed ? "Served" : timeInfo.display}
               </span>
             </div>
 
-            <ul className="mx-5 border-t border-[#EFE8DE] divide-y divide-[#EFE8DE]">
+            {/* Dish Lines */}
+            <ul className="px-5 divide-y divide-[#EEE7DD]">
               {group.allLines.map((line) => {
                 const status = (line.status || "QUEUED") as KdsStatus;
                 const meta = LINE_STATUS[status] || LINE_STATUS.QUEUED;
@@ -251,15 +270,15 @@ export const KdsTicketGrid: React.FC = () => {
                 return (
                   <li
                     key={`${line.ticketId}_${line.id}`}
-                    className={`flex items-start gap-3 py-3 ${isCancelled ? "opacity-50" : ""}`}
+                    className={`flex items-start gap-3 py-3.5 ${isCancelled ? "opacity-45" : ""}`}
                   >
-                    <span className="w-7 shrink-0 text-sm font-semibold text-[#292320] tabular-nums">
+                    <span className="w-7 shrink-0 text-sm font-bold text-[#292320] tabular-nums">
                       {line.quantity}×
                     </span>
 
                     <div className="min-w-0 flex-1">
                       <p
-                        className={`text-sm font-medium leading-snug ${
+                        className={`text-sm font-semibold leading-snug ${
                           isCancelled || isLineServed ? "line-through text-[#71675E]" : "text-[#292320]"
                         }`}
                       >
@@ -271,20 +290,24 @@ export const KdsTicketGrid: React.FC = () => {
                       {cleanNote && (
                         <p className="mt-1 text-xs font-medium text-[#946000]">{cleanNote}</p>
                       )}
-                      <p className="mt-1 inline-flex items-center gap-1.5 text-[11px] text-[#71675E]">
+                      <p className={`mt-1 inline-flex items-center gap-1.5 text-[11px] font-medium ${meta.text}`}>
                         <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
                         {meta.label}
                       </p>
                     </div>
 
                     {showActions && (
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         {canUpdateStatus && next && (
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() => void updateLineStatus(line.ticketId, line.id, next.status)}
-                            className="h-8 min-w-16 px-3 rounded-md bg-[#EEE7DD] hover:bg-[#E3D9CB] disabled:opacity-50 text-xs font-medium text-[#292320] transition-colors cursor-pointer"
+                            className={`h-8 px-3 rounded-[4px] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                              next.status === "PREPARING"
+                                ? "bg-[#6B2837] hover:bg-[#541E2A] text-[#FFFCF7]"
+                                : "border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#EEE7DD] text-[#292320]"
+                            }`}
                           >
                             {isBusy ? "…" : next.label}
                           </button>
@@ -296,7 +319,7 @@ export const KdsTicketGrid: React.FC = () => {
                             onClick={() => void updateLineStatus(line.ticketId, line.id, "READY")}
                             title="Move back to ready"
                             aria-label={`Undo serve for ${line.itemName}`}
-                            className="h-8 w-8 rounded-md inline-flex items-center justify-center text-[#71675E] hover:bg-[#EEE7DD] hover:text-[#292320] disabled:opacity-50 transition-colors cursor-pointer"
+                            className="h-8 w-8 rounded-[4px] border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#EEE7DD] inline-flex items-center justify-center text-[#71675E] hover:text-[#292320] disabled:opacity-50 transition-colors cursor-pointer"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                           </button>
@@ -317,7 +340,7 @@ export const KdsTicketGrid: React.FC = () => {
                             }
                             aria-label={`Cancel ${line.itemName}`}
                             title="Cancel item"
-                            className="h-8 w-8 rounded-md inline-flex items-center justify-center text-[#71675E] hover:bg-[#FAEAEC] hover:text-[#B33432] disabled:opacity-50 transition-colors cursor-pointer"
+                            className="h-8 w-8 rounded-[4px] inline-flex items-center justify-center text-[#71675E] hover:text-[#B33432] hover:bg-[#FAEAEC] disabled:opacity-50 transition-colors cursor-pointer"
                           >
                             <X className="h-4 w-4" />
                           </button>
@@ -329,13 +352,20 @@ export const KdsTicketGrid: React.FC = () => {
               })}
             </ul>
 
+            {/* Card Footer */}
             {showFooter && (
-              <div className="mt-auto flex items-center gap-2 px-5 pt-3 pb-4 border-t border-[#EFE8DE]">
+              <div className="mt-auto flex items-center gap-2 px-5 py-3.5 bg-[#FAF6F0] border-t border-[#EEE7DD]">
                 {canUpdateStatus && groupNext && (
                   <button
                     type="button"
                     onClick={() => advanceGroup(groupNext.status)}
-                    className="flex-1 h-9 rounded-md bg-[#6B2837] hover:bg-[#541E2A] text-xs font-semibold text-[#FFFCF7] transition-colors cursor-pointer"
+                    className={`flex-1 h-9 rounded-[4px] text-xs font-semibold transition-colors cursor-pointer ${
+                      groupNext.status === "PREPARING"
+                        ? "bg-[#6B2837] hover:bg-[#541E2A] text-[#FFFCF7]"
+                        : groupNext.status === "READY"
+                        ? "bg-[#292320] hover:bg-[#3D3531] text-[#FFFCF7]"
+                        : "border border-[#292320] bg-[#FFFCF7] hover:bg-[#292320] hover:text-[#FFFCF7] text-[#292320]"
+                    }`}
                   >
                     {groupNext.label}
                   </button>
@@ -344,9 +374,9 @@ export const KdsTicketGrid: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => advanceGroup("READY")}
-                    className="flex-1 h-9 rounded-md bg-[#EEE7DD] hover:bg-[#E3D9CB] text-xs font-medium text-[#292320] transition-colors cursor-pointer"
+                    className="flex-1 h-9 rounded-[4px] border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#EEE7DD] text-xs font-semibold text-[#292320] transition-colors cursor-pointer"
                   >
-                    Recall to ready
+                    Recall to Ready
                   </button>
                 )}
                 {showCancelOrder && (
@@ -360,9 +390,9 @@ export const KdsTicketGrid: React.FC = () => {
                         tableNumber: destinationLabel,
                       })
                     }
-                    className="h-9 px-3 rounded-md text-xs font-medium text-[#71675E] hover:bg-[#FAEAEC] hover:text-[#B33432] transition-colors cursor-pointer"
+                    className="h-9 px-3 rounded-[4px] text-xs font-medium text-[#71675E] hover:text-[#B33432] hover:bg-[#FAEAEC] transition-colors cursor-pointer"
                   >
-                    Cancel order
+                    Cancel
                   </button>
                 )}
               </div>
