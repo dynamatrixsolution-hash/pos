@@ -167,17 +167,17 @@ export function GuestProfileAndAppCard({
             </p>
           </div>
           {saved && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F1F7F4] border border-[#C3DED0] text-[10px] font-bold text-[#28634B] shrink-0">
-              <CheckCircle2 className="w-3 h-3" />
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F1F7F4] border border-[#C3DED0] text-xs font-bold text-[#28634B] shrink-0">
+              <CheckCircle2 className="w-3.5 h-3.5" />
               Saved
             </span>
           )}
         </div>
 
-        <form onSubmit={handleSaveProfile} className="space-y-2.5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <form onSubmit={handleSaveProfile} className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="guest-profile-name" className="block text-[11px] font-semibold text-[#71675E] mb-1">
+              <label htmlFor="guest-profile-name" className="block text-xs font-semibold text-[#71675E] mb-1">
                 Full Name *
               </label>
               <input
@@ -189,11 +189,11 @@ export function GuestProfileAndAppCard({
                   setSaved(false);
                 }}
                 placeholder="Your name"
-                className="w-full h-9 px-3 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] text-xs text-[#292320] placeholder:text-[#71675E] focus:outline-none focus:bg-[#FFFCF7] focus:border-[#6B2837]"
+                className="w-full h-11 px-3 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] text-sm text-[#292320] placeholder:text-[#71675E] focus:outline-none focus:bg-[#FFFCF7] focus:border-[#6B2837]"
               />
             </div>
             <div>
-              <label htmlFor="guest-profile-phone" className="block text-[11px] font-semibold text-[#71675E] mb-1">
+              <label htmlFor="guest-profile-phone" className="block text-xs font-semibold text-[#71675E] mb-1">
                 Phone Number *
               </label>
               <input
@@ -206,13 +206,13 @@ export function GuestProfileAndAppCard({
                   setSaved(false);
                 }}
                 placeholder="98XXXXXXXX"
-                className="w-full h-9 px-3 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] text-xs text-[#292320] placeholder:text-[#71675E] focus:outline-none focus:bg-[#FFFCF7] focus:border-[#6B2837] tabular-nums"
+                className="w-full h-11 px-3 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] text-sm text-[#292320] placeholder:text-[#71675E] focus:outline-none focus:bg-[#FFFCF7] focus:border-[#6B2837] tabular-nums"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="guest-profile-email" className="block text-[11px] font-semibold text-[#71675E] mb-1">
+            <label htmlFor="guest-profile-email" className="block text-xs font-semibold text-[#71675E] mb-1">
               Email (Optional)
             </label>
             <input
@@ -224,14 +224,14 @@ export function GuestProfileAndAppCard({
                 setSaved(false);
               }}
               placeholder="you@example.com"
-              className="w-full h-9 px-3 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] text-xs text-[#292320] placeholder:text-[#71675E] focus:outline-none focus:bg-[#FFFCF7] focus:border-[#6B2837]"
+              className="w-full h-11 px-3 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] text-sm text-[#292320] placeholder:text-[#71675E] focus:outline-none focus:bg-[#FFFCF7] focus:border-[#6B2837]"
             />
           </div>
 
           <button
             type="submit"
             disabled={saving}
-            className="w-full h-9 rounded-md border border-[#6B2837] bg-[#FFFCF7] hover:bg-[#6B2837] text-[#6B2837] hover:text-[#FFFCF7] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+            className="w-full min-h-[44px] rounded-md border border-[#6B2837] bg-[#FFFCF7] hover:bg-[#6B2837] text-[#6B2837] hover:text-[#FFFCF7] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
           >
             {saving ? "Saving..." : saved ? "Update My Details" : "Save My Details"}
           </button>
@@ -239,9 +239,9 @@ export function GuestProfileAndAppCard({
       </section>
 
       {/* Install as Mobile App (PWA) & Offer Notifications */}
-      <section className="rounded-lg border border-[#D8CEC1] bg-[#FFFCF7] p-4 space-y-2.5">
+      <section className="rounded-lg border border-[#D8CEC1] bg-[#FFFCF7] p-4 space-y-3">
         <div className="flex items-start gap-2.5">
-          <div className="w-8 h-8 rounded-md bg-[#F7F3EC] border border-[#D8CEC1] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-md bg-[#F7F3EC] border border-[#D8CEC1] flex items-center justify-center shrink-0">
             <Smartphone className="w-4 h-4 text-[#6B2837]" />
           </div>
           <div className="min-w-0">
@@ -252,14 +252,14 @@ export function GuestProfileAndAppCard({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {!isStandalone && (
             <button
               type="button"
               onClick={handleInstallApp}
-              className="h-9 px-3 rounded-md bg-[#6B2837] hover:bg-[#541E2A] text-[#FFFCF7] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[44px] px-3 rounded-md bg-[#6B2837] hover:bg-[#541E2A] text-[#FFFCF7] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-4 h-4" />
               <span>Install App</span>
             </button>
           )}
@@ -267,21 +267,21 @@ export function GuestProfileAndAppCard({
             type="button"
             onClick={handleEnableOfferAlerts}
             disabled={alertsEnabled}
-            className={`h-9 px-3 rounded-md border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-              isStandalone ? "col-span-2" : ""
+            className={`min-h-[44px] px-3 rounded-md border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+              isStandalone ? "sm:col-span-2" : ""
             } ${
               alertsEnabled
                 ? "border-[#C3DED0] bg-[#F1F7F4] text-[#28634B]"
                 : "border-[#D8CEC1] bg-[#F7F3EC] hover:bg-[#EEE7DD] text-[#292320]"
             }`}
           >
-            <Bell className="w-3.5 h-3.5" />
+            <Bell className="w-4 h-4" />
             <span>{alertsEnabled ? "Offer Alerts On" : "Get Offer Alerts"}</span>
           </button>
         </div>
 
         {showIosGuide && (
-          <div className="rounded-md border border-[#D8CEC1] bg-[#F7F3EC] p-2.5 text-[11px] text-[#292320] leading-relaxed">
+          <div className="rounded-md border border-[#D8CEC1] bg-[#F7F3EC] p-3 text-xs text-[#292320] leading-relaxed">
             <strong>Install on iPhone / Android:</strong> Tap your browser&apos;s{" "}
             <strong>Share</strong> (or <strong>⋮ Menu</strong>) button and choose{" "}
             <strong>&ldquo;Add to Home Screen&rdquo;</strong>.

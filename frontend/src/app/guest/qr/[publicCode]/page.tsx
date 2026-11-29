@@ -110,10 +110,11 @@ function FoodImage({
     const Icon = getFoodIcon(item.name);
     return (
       <div
+        role="img"
         className={`w-full h-full flex items-center justify-center bg-[#EEE7DD] text-[#A77B38] ${className}`}
         aria-label={item.name}
       >
-        <Icon className={iconClassName} strokeWidth={1.5} />
+        <Icon className={iconClassName} strokeWidth={1.5} aria-hidden="true" />
       </div>
     );
   }
@@ -1948,28 +1949,39 @@ export default function GuestQrPortalPage() {
   if (loadingInitial) {
     return (
       <div className="min-h-screen bg-[#F7F3EC] text-[#1A1614]">
-        <div className="max-w-md mx-auto min-h-screen flex flex-col bg-[#F7F3EC] border-x border-[#D8CEC1]">
-          <div className="bg-[#1A1614] px-4 py-4 border-b border-[#D8CEC1]">
-            <div className="h-3 w-28 rounded-sm bg-[#2E2723] animate-pulse mb-2" />
-            <div className="h-5 w-48 rounded-sm bg-[#2E2723] animate-pulse" />
-          </div>
-          <div className="p-4 space-y-3">
-            <div className="h-14 w-full rounded-lg bg-[#EFE9DF] border border-[#D8CEC1] animate-pulse" />
-            <div className="flex gap-2">
-              <div className="h-8 w-24 rounded-md bg-[#EFE9DF] animate-pulse" />
-              <div className="h-8 w-24 rounded-md bg-[#EFE9DF] animate-pulse" />
-              <div className="h-8 w-24 rounded-md bg-[#EFE9DF] animate-pulse" />
+        <div className="w-full max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto min-h-screen flex flex-col bg-[#F7F3EC] border-x border-[#D8CEC1]">
+          <div className="bg-[#FFFCF7] px-4 py-3.5 border-b border-[#D8CEC1] flex items-center justify-between gap-3">
+            <div className="space-y-2">
+              <div className="h-4 w-44 rounded-sm bg-[#EEE7DD] animate-pulse" />
+              <div className="h-3 w-28 rounded-sm bg-[#EEE7DD] animate-pulse" />
             </div>
-            {[1, 2, 3, 4].map((idx) => (
-              <div
-                key={idx}
-                className="p-4 rounded-lg bg-[#FFFCF7] border border-[#D8CEC1] space-y-2"
-              >
-                <div className="h-4 w-40 rounded-sm bg-[#EFE9DF] animate-pulse" />
-                <div className="h-3 w-full rounded-sm bg-[#EFE9DF] animate-pulse" />
-                <div className="h-4 w-20 rounded-sm bg-[#EFE9DF] animate-pulse mt-2" />
-              </div>
-            ))}
+            <div className="flex gap-2">
+              <div className="w-11 h-11 rounded-md bg-[#EEE7DD] animate-pulse" />
+              <div className="w-11 h-11 rounded-md bg-[#EEE7DD] animate-pulse" />
+              <div className="w-11 h-11 rounded-md bg-[#EEE7DD] animate-pulse" />
+            </div>
+          </div>
+          <div className="p-4 space-y-4">
+            <div className="flex gap-2">
+              <div className="h-11 w-20 rounded-md bg-[#EEE7DD] animate-pulse" />
+              <div className="h-11 w-28 rounded-md bg-[#EEE7DD] animate-pulse" />
+              <div className="h-11 w-24 rounded-md bg-[#EEE7DD] animate-pulse" />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {[1, 2, 3, 4].map((idx) => (
+                <div
+                  key={idx}
+                  className="p-4 rounded-lg bg-[#FFFCF7] border border-[#D8CEC1] flex items-start justify-between gap-3"
+                >
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 w-36 rounded-sm bg-[#EEE7DD] animate-pulse" />
+                    <div className="h-3 w-full rounded-sm bg-[#EEE7DD] animate-pulse" />
+                    <div className="h-4 w-20 rounded-sm bg-[#EEE7DD] animate-pulse mt-2" />
+                  </div>
+                  <div className="w-24 h-24 rounded-md bg-[#EEE7DD] animate-pulse shrink-0" />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -2256,41 +2268,66 @@ export default function GuestQrPortalPage() {
         publicCode={publicCode}
       />
       <div
-        className="w-full max-w-lg min-h-[100dvh] flex flex-col relative pb-28"
+        className={`w-full max-w-lg md:max-w-2xl lg:max-w-3xl min-h-[100dvh] flex flex-col relative ${
+          activeTab === "MENU" && !isCartOpen && cartSummary.count > 0
+            ? "pb-[calc(9.5rem+env(safe-area-inset-bottom))]"
+            : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
+        }`}
         style={{
           backgroundColor: "var(--guest-bg)",
           borderLeft: "1px solid var(--guest-border)",
           borderRight: "1px solid var(--guest-border)",
         }}
       >
-        {/* Sticky Mobile Hospitality Header — 44px tap targets, hairline border, single accent */}
+        {/* Sticky Mobile Hospitality Header — 44px tap targets, hairline border, uncrushed title on 360px phones */}
         <header
-          className="sticky top-0 z-30 px-4 py-3"
+          className="sticky top-0 z-30 px-4 py-2.5 sm:py-3"
           style={{
             backgroundColor: "var(--guest-surface)",
             borderBottom: "1px solid var(--guest-border)",
           }}
         >
           <div className="flex items-center justify-between gap-2">
-            {/* Top Left: Restaurant Name */}
-            <div className="min-w-0 pr-1">
-              <h1 className="text-base font-semibold leading-snug truncate">
+            {/* Top Left: Restaurant Name + Branch + Mobile Table Badge */}
+            <div className="min-w-0 flex-1 pr-1">
+              <h1 className="text-base sm:text-lg font-semibold leading-snug truncate">
                 {qrLocation.business.name}
               </h1>
-              {qrLocation.branch?.name && (
-                <p
-                  className="text-sm font-normal leading-snug truncate"
-                  style={{ color: "var(--guest-muted)" }}
+              <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                <span
+                  className="sm:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-xs font-semibold shrink-0"
+                  style={{
+                    backgroundColor: "var(--guest-accent-soft)",
+                    color: "var(--guest-accent-text)",
+                    border: "1px solid var(--guest-border)",
+                  }}
                 >
-                  {qrLocation.branch.name}
-                </p>
-              )}
+                  {orderChannel === "DELIVERY" ? (
+                    <Truck className="w-3.5 h-3.5 shrink-0" />
+                  ) : orderChannel === "TAKEAWAY" ? (
+                    <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                  ) : isRoomQr ? (
+                    <BedDouble className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <Store className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span>{locationBadgeText}</span>
+                </span>
+                {qrLocation.branch?.name && (
+                  <p
+                    className="text-xs sm:text-sm font-normal leading-snug truncate"
+                    style={{ color: "var(--guest-muted)" }}
+                  >
+                    {qrLocation.branch.name}
+                  </p>
+                )}
+              </div>
             </div>
 
-            {/* Top Right: Channel Badge + Theme + Search + Bell (all 44px tap targets) */}
-            <div className="flex items-center gap-2 shrink-0">
+            {/* Top Right: Desktop/Tablet Channel Badge + Theme + Search + Bell (all 44px tap targets) */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <span
-                className="min-h-[36px] inline-flex items-center gap-1.5 px-3 rounded-[8px] text-sm font-semibold"
+                className="hidden sm:inline-flex min-h-[44px] items-center gap-1.5 px-3 rounded-[8px] text-sm font-semibold"
                 style={{
                   backgroundColor: "var(--guest-accent-soft)",
                   color: "var(--guest-accent-text)",
@@ -2371,32 +2408,32 @@ export default function GuestQrPortalPage() {
 
           {/* Sub-strip ONLY when Table is unsettled/settling or verified host actions */}
           {(!isRoomQr && (isTableWaitingForSettlement || isVerified)) && (
-            <div className="mt-2 pt-1.5 border-t border-[#EEE7DD] flex items-center justify-between text-xs">
+            <div className="mt-2 pt-2 border-t border-[#EEE7DD] flex items-center justify-between gap-2 text-xs">
               {isVerified ? (
-                <div className="flex items-center justify-between w-full">
-                  <span className="inline-flex items-center gap-1.5 text-xs text-[#292320] font-medium">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    Table {qrLocation.table?.tableNumber} Active
+                <div className="flex items-center justify-between w-full gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-[#292320] font-medium min-w-0">
+                    <ShieldCheck className="w-4 h-4 text-[#28634B] shrink-0" />
+                    <span className="truncate">Table {qrLocation.table?.tableNumber} Active</span>
                     {tablePin && (
-                      <span className="px-1.5 py-0.5 rounded bg-[#FAF6F0] text-[#6B2837] border border-[#EEE7DD] font-mono font-bold text-[10px]">
+                      <span className="px-1.5 py-0.5 rounded bg-[#FAF6F0] text-[#6B2837] border border-[#EEE7DD] font-mono font-bold text-xs shrink-0">
                         PIN: {tablePin}
                       </span>
                     )}
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => setShowGroupShareModal(true)}
-                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#6B2837] text-white font-bold text-[11px] hover:bg-[#541E2A] transition cursor-pointer"
+                      className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-md bg-[#6B2837] text-[#FFFCF7] font-bold text-xs hover:bg-[#541E2A] transition cursor-pointer"
                     >
-                      <Users className="w-3 h-3" />
+                      <Users className="w-3.5 h-3.5" />
                       <span>Invite</span>
                     </button>
                   </div>
                 </div>
               ) : (
                 <div className="flex items-center justify-between w-full gap-2">
-                  <span className="text-[#946000] font-semibold text-[11px] flex items-center gap-1.5 truncate">
+                  <span className="text-[#946000] font-semibold text-xs flex items-center gap-1.5 min-w-0">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">Previous bill not settled yet</span>
                   </span>
@@ -2405,14 +2442,14 @@ export default function GuestQrPortalPage() {
                       type="button"
                       onClick={handleAlertStaffTurnover}
                       disabled={sendingTurnoverAlert || tableAlertSent}
-                      className="px-2 py-0.5 rounded border border-[#D8CEC1] bg-[#F7F3EC] text-[#292320] font-semibold text-[10px] cursor-pointer disabled:opacity-60"
+                      className="min-h-[36px] px-2.5 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] text-[#292320] font-semibold text-xs cursor-pointer disabled:opacity-60"
                     >
                       {tableAlertSent ? "Staff Alerted" : "Call Service"}
                     </button>
                     <button
                       type="button"
                       onClick={handleRefreshTableStatus}
-                      className="px-2 py-0.5 rounded bg-[#6B2837] text-white font-semibold text-[10px] cursor-pointer"
+                      className="min-h-[36px] px-2.5 rounded-md bg-[#6B2837] text-[#FFFCF7] font-semibold text-xs cursor-pointer"
                     >
                       Reload
                     </button>
@@ -2425,8 +2462,8 @@ export default function GuestQrPortalPage() {
 
         {/* Floating Live Kitchen / Offer Push Alert (does NOT shift page body; supports optional Offer Banner image) */}
         {liveStatusAlert && (
-          <div className="fixed top-16 left-0 right-0 z-50 max-w-lg mx-auto px-3 pointer-events-none">
-            <div className="pointer-events-auto rounded-lg border border-[#853547] bg-[#6B2837] text-[#FFFCF7] overflow-hidden shadow-xs">
+          <div className="fixed top-2 left-0 right-0 z-50 max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto px-3 pointer-events-none">
+            <div className="pointer-events-auto rounded-lg border border-[#853547] bg-[#6B2837] text-[#FFFCF7] overflow-hidden">
               {liveStatusAlert.metadata?.imageUrl && (
                 <img
                   src={liveStatusAlert.metadata.imageUrl}
@@ -2439,13 +2476,13 @@ export default function GuestQrPortalPage() {
                   <ChefHat className="w-4 h-4 text-[#F3E5AB] shrink-0 mt-0.5" />
                   <div className="min-w-0">
                     <p className="text-xs font-bold leading-snug">{liveStatusAlert.title}</p>
-                    <p className="text-[11px] text-[#FFFCF7]/90 leading-snug mt-0.5">{liveStatusAlert.message}</p>
+                    <p className="text-xs text-[#FFFCF7]/90 leading-snug mt-0.5">{liveStatusAlert.message}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setLiveStatusAlert(null)}
-                  className="text-[#FFFCF7]/80 hover:text-[#FFFCF7] p-0.5 cursor-pointer shrink-0"
+                  className="w-9 h-9 -mr-1.5 -mt-1.5 flex items-center justify-center text-[#FFFCF7]/80 hover:text-[#FFFCF7] cursor-pointer shrink-0"
                   aria-label="Dismiss order update"
                 >
                   <X className="w-4 h-4" />
@@ -2459,8 +2496,8 @@ export default function GuestQrPortalPage() {
         {guestNotifOpen && (
           <>
             <div className="fixed inset-0 z-40 bg-[#292320]/20" onClick={() => setGuestNotifOpen(false)} />
-            <div className="fixed top-14 left-0 right-0 z-50 max-w-lg mx-auto px-3">
-              <div className="rounded-lg border border-[#D8CEC1] bg-[#FFFCF7] overflow-hidden shadow-xs">
+            <div className="fixed top-16 left-0 right-0 z-50 max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto px-3">
+              <div className="rounded-lg border border-[#D8CEC1] bg-[#FFFCF7] overflow-hidden">
                 <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#F7F3EC] border-b border-[#D8CEC1]">
                   <span className="text-xs font-bold text-[#292320]">Notifications &amp; Offers</span>
                   <div className="flex items-center gap-2.5">
@@ -2473,7 +2510,7 @@ export default function GuestQrPortalPage() {
                             showBanner("Background push alerts enabled!", "success");
                           }
                         }}
-                        className="text-[10px] font-bold text-[#6B2837] underline cursor-pointer"
+                        className="text-xs font-bold text-[#6B2837] underline cursor-pointer"
                       >
                         Enable Alerts
                       </button>
@@ -2482,7 +2519,7 @@ export default function GuestQrPortalPage() {
                       type="button"
                       aria-label="Close notifications"
                       onClick={() => setGuestNotifOpen(false)}
-                      className="text-[#71675E] hover:text-[#292320] cursor-pointer"
+                      className="w-9 h-9 -mr-1.5 flex items-center justify-center text-[#71675E] hover:text-[#292320] cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -2505,11 +2542,11 @@ export default function GuestQrPortalPage() {
                         )}
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-bold text-[#292320]">{n.title}</span>
-                          <span className="text-[10px] text-[#71675E] tabular-nums shrink-0">
+                          <span className="text-xs text-[#71675E] tabular-nums shrink-0">
                             {new Date(n.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#71675E] leading-snug">{n.message}</p>
+                        <p className="text-xs text-[#71675E] leading-snug">{n.message}</p>
                       </div>
                     ))
                   )}
@@ -2519,10 +2556,10 @@ export default function GuestQrPortalPage() {
           </>
         )}
 
-        {/* Floating Toast Notification (fixed overlay — never shifts page body) */}
+        {/* Floating Toast Notification (top overlay — never collides with sticky category chips) */}
         {toast && (
-          <div className="fixed top-16 left-0 right-0 z-50 max-w-lg mx-auto px-3 pointer-events-none">
-            <div className="pointer-events-auto p-3 rounded-lg border text-xs font-medium flex items-center justify-between gap-2 bg-[#FFFCF7] border-[#D8CEC1] text-[#292320] shadow-xs">
+          <div className="fixed top-2 left-0 right-0 z-50 max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto px-3 pointer-events-none">
+            <div className="pointer-events-auto px-3.5 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-between gap-2 bg-[#FFFCF7] border-[#D8CEC1] text-[#292320]">
               <div className="flex items-center gap-2 min-w-0">
                 {toast.type === "error" ? (
                   <AlertCircle className="w-4 h-4 text-[#B33432] shrink-0" />
@@ -2535,7 +2572,7 @@ export default function GuestQrPortalPage() {
                 type="button"
                 aria-label="Dismiss notification"
                 onClick={() => setToast(null)}
-                className="text-[#71675E] hover:text-[#292320] cursor-pointer shrink-0"
+                className="w-9 h-9 -mr-1.5 flex items-center justify-center text-[#71675E] hover:text-[#292320] cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2560,14 +2597,14 @@ export default function GuestQrPortalPage() {
                     <p className="text-sm font-bold mt-0.5">
                       Unlock Room Services & Live Folio Bill
                     </p>
-                    <p className="text-[11px] text-[#FFFCF7]/80 mt-0.5">
+                    <p className="text-xs text-[#FFFCF7]/85 mt-0.5">
                       Verify with your Last Name or Phone Last 4 digits.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowVerifyModal(true)}
-                    className="px-3.5 py-2 rounded-md bg-[#FFFCF7] text-[#6B2837] font-bold text-xs shrink-0 hover:bg-[#F7F3EC] transition"
+                    className="min-h-[44px] px-4 rounded-md bg-[#FFFCF7] text-[#6B2837] font-bold text-xs shrink-0 hover:bg-[#F7F3EC] transition cursor-pointer"
                   >
                     Verify Stay
                   </button>
@@ -2580,12 +2617,12 @@ export default function GuestQrPortalPage() {
               <div className="space-y-4">
                 {/* Popular Dishes Carousel (shown only on All view when not searching) */}
                 {!searchQuery && selectedSectionId === "ALL" && selectedDietary === "ALL" && popularItems.length > 0 && (
-                  <div className="space-y-2 pt-0.5">
+                  <div className="space-y-2.5 pt-0.5">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-bold text-[#292320] uppercase tracking-wider">
+                      <h2 className="text-xs font-bold text-[#292320] uppercase tracking-wider">
                         Chef&apos;s Picks
-                      </h3>
-                      <span className="text-[10px] font-medium text-[#71675E]">Top {popularItems.length}</span>
+                      </h2>
+                      <span className="text-xs font-medium text-[#71675E] tabular-nums">Top {popularItems.length}</span>
                     </div>
 
                     <div className="flex gap-3 overflow-x-auto pb-1 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -2595,62 +2632,63 @@ export default function GuestQrPortalPage() {
                           <div
                             key={item.id}
                             onClick={() => handleSelectMenuItem(item)}
-                            className="w-40 shrink-0 bg-[#FFFCF7] rounded-lg p-2.5 border border-[#D8CEC1] hover:border-[#6B2837] transition cursor-pointer space-y-2"
+                            className="w-48 sm:w-52 shrink-0 bg-[#FFFCF7] rounded-lg p-3 border border-[#D8CEC1] hover:border-[#6B2837] transition cursor-pointer flex flex-col justify-between gap-2.5"
                           >
-                            <div className="relative aspect-4/3 rounded-md overflow-hidden bg-[#EEE7DD]">
-                              <FoodImage item={item} iconClassName="w-7 h-7" />
-                              {item.prepTimeMinutes ? (
-                                <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[#FFFCF7]/95 text-[9px] text-[#292320] font-bold tabular-nums">
-                                  {item.prepTimeMinutes}m
-                                </div>
-                              ) : null}
+                            <div className="space-y-2">
+                              <div className="relative aspect-4/3 rounded-md overflow-hidden bg-[#EEE7DD]">
+                                <FoodImage item={item} iconClassName="w-7 h-7" />
+                                {item.prepTimeMinutes ? (
+                                  <div className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded bg-[#FFFCF7]/95 text-xs text-[#292320] font-bold tabular-nums border border-[#D8CEC1]">
+                                    {item.prepTimeMinutes}m
+                                  </div>
+                                ) : null}
+                              </div>
+
+                              <h3 className="text-sm font-bold text-[#292320] leading-snug line-clamp-2 min-h-[2.5rem]">
+                                {item.name}
+                              </h3>
                             </div>
 
-                            <div className="space-y-1.5">
-                              <h4 className="text-xs font-bold text-[#292320] line-clamp-1">
-                                {item.name}
-                              </h4>
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="text-xs font-extrabold text-[#6B2837] tabular-nums">
-                                  {formatNPR(item.basePrice)}
-                                </span>
-                                {qtyInCart > 0 ? (
-                                  <div
-                                    className="inline-flex items-center gap-1 rounded-md bg-[#6B2837] text-[#FFFCF7] px-1 h-7"
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    <button
-                                      type="button"
-                                      aria-label={`Remove one ${item.name}`}
-                                      onClick={(e) => decrementItemFromCart(e, item.id)}
-                                      className="w-5 h-5 flex items-center justify-center cursor-pointer"
-                                    >
-                                      <Minus className="w-3 h-3" />
-                                    </button>
-                                    <span className="text-[11px] font-bold tabular-nums min-w-[14px] text-center">
-                                      {qtyInCart}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      aria-label={`Add one more ${item.name}`}
-                                      onClick={(e) => handleQuickAddMenuItem(e, item)}
-                                      className="w-5 h-5 flex items-center justify-center cursor-pointer"
-                                    >
-                                      <Plus className="w-3 h-3" />
-                                    </button>
-                                  </div>
-                                ) : (
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm font-extrabold text-[#6B2837] tabular-nums">
+                                {formatNPR(item.basePrice)}
+                              </span>
+                              {qtyInCart > 0 ? (
+                                <div
+                                  className="inline-flex items-center rounded-md bg-[#6B2837] text-[#FFFCF7] min-h-[44px]"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
                                   <button
                                     type="button"
-                                    aria-label={`Add ${item.name}`}
-                                    onClick={(e) => handleQuickAddMenuItem(e, item)}
-                                    className="h-7 px-2.5 rounded-md bg-[#6B2837] text-[#FFFCF7] text-[11px] font-bold flex items-center gap-0.5 hover:bg-[#541E2A] transition cursor-pointer"
+                                    aria-label={`Remove one ${item.name}`}
+                                    onClick={(e) => decrementItemFromCart(e, item.id)}
+                                    className="w-9 h-11 flex items-center justify-center cursor-pointer"
                                   >
-                                    <Plus className="w-3 h-3" />
-                                    <span>Add</span>
+                                    <Minus className="w-4 h-4" />
                                   </button>
-                                )}
-                              </div>
+                                  <span className="text-xs font-bold tabular-nums min-w-[18px] text-center">
+                                    {qtyInCart}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    aria-label={`Add one more ${item.name}`}
+                                    onClick={(e) => handleQuickAddMenuItem(e, item)}
+                                    className="w-9 h-11 flex items-center justify-center cursor-pointer"
+                                  >
+                                    <Plus className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  aria-label={`Add ${item.name}`}
+                                  onClick={(e) => handleQuickAddMenuItem(e, item)}
+                                  className="min-h-[44px] px-3 rounded-md bg-[#6B2837] text-[#FFFCF7] text-xs font-bold flex items-center gap-1 hover:bg-[#541E2A] transition cursor-pointer"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                  <span>Add</span>
+                                </button>
+                              )}
                             </div>
                           </div>
                         );
@@ -2833,7 +2871,7 @@ export default function GuestQrPortalPage() {
                           </span>
                         </div>
 
-                        <div className="space-y-3">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           {section.items.map((item) => {
                             const tags = Array.isArray(item.dietaryTags) ? item.dietaryTags : [];
                             const hasMods =
@@ -2848,38 +2886,40 @@ export default function GuestQrPortalPage() {
                               <div
                                 key={item.id}
                                 onClick={() => handleSelectMenuItem(item)}
-                                className="guest-card p-4 transition-colors cursor-pointer flex items-center justify-between gap-4"
+                                className="guest-card p-3.5 sm:p-4 transition-colors cursor-pointer flex items-start justify-between gap-3 sm:gap-4"
                               >
-                                <div className="flex-1 min-w-0 space-y-1.5">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <h3 className="text-base font-semibold leading-snug">
-                                      {item.name}
-                                    </h3>
-                                    {tags.map((tag) => (
-                                      <span
-                                        key={tag}
-                                        className="text-xs font-medium px-2 py-0.5 rounded-[6px]"
-                                        style={{
-                                          backgroundColor: "var(--guest-surface-subtle)",
-                                          color: "var(--guest-muted)",
-                                          border: "1px solid var(--guest-border)",
-                                        }}
+                                <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
+                                  <div className="space-y-1.5">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <h3 className="text-base font-semibold leading-snug">
+                                        {item.name}
+                                      </h3>
+                                      {tags.map((tag) => (
+                                        <span
+                                          key={tag}
+                                          className="text-xs font-medium px-2 py-0.5 rounded-[6px]"
+                                          style={{
+                                            backgroundColor: "var(--guest-surface-subtle)",
+                                            color: "var(--guest-muted)",
+                                            border: "1px solid var(--guest-border)",
+                                          }}
+                                        >
+                                          {tag}
+                                        </span>
+                                      ))}
+                                    </div>
+
+                                    {item.description && (
+                                      <p
+                                        className="text-sm font-normal line-clamp-2 leading-relaxed max-w-[65ch]"
+                                        style={{ color: "var(--guest-muted)" }}
                                       >
-                                        {tag}
-                                      </span>
-                                    ))}
+                                        {item.description}
+                                      </p>
+                                    )}
                                   </div>
 
-                                  {item.description && (
-                                    <p
-                                      className="text-sm font-normal line-clamp-2 leading-relaxed max-w-[65ch]"
-                                      style={{ color: "var(--guest-muted)" }}
-                                    >
-                                      {item.description}
-                                    </p>
-                                  )}
-
-                                  <div className="flex items-center gap-3 pt-1">
+                                  <div className="flex items-center flex-wrap gap-x-3 gap-y-1 pt-0.5">
                                     <span
                                       className="text-base font-semibold tabular-nums"
                                       style={{ color: "var(--guest-accent-text)" }}
@@ -2888,16 +2928,16 @@ export default function GuestQrPortalPage() {
                                     </span>
                                     {item.prepTimeMinutes ? (
                                       <span
-                                        className="inline-flex items-center gap-1 text-sm font-normal"
+                                        className="inline-flex items-center gap-1 text-xs sm:text-sm font-normal"
                                         style={{ color: "var(--guest-muted)" }}
                                       >
-                                        <Clock className="w-4 h-4 shrink-0" />
+                                        <Clock className="w-3.5 h-3.5 shrink-0" />
                                         <span>{item.prepTimeMinutes} min</span>
                                       </span>
                                     ) : null}
                                     {hasMods && (
                                       <span
-                                        className="text-sm font-normal"
+                                        className="text-xs sm:text-sm font-normal"
                                         style={{ color: "var(--guest-muted)" }}
                                       >
                                         Customizable
@@ -2906,7 +2946,7 @@ export default function GuestQrPortalPage() {
                                   </div>
                                 </div>
 
-                                {/* Concentric Inner Radius (16px outer -> 8px inner) + 44px Tap Target */}
+                                {/* Concentric Inner Radius + 44px Tap Targets */}
                                 <div className="flex flex-col items-end gap-2 shrink-0">
                                   <div
                                     className="relative w-24 h-24 rounded-[8px] overflow-hidden"
@@ -2928,7 +2968,7 @@ export default function GuestQrPortalPage() {
                                     const qty = getItemCartQty(item.id);
                                     return qty > 0 ? (
                                       <div
-                                        className="inline-flex items-center justify-between w-24 min-h-[44px] px-1 rounded-[8px]"
+                                        className="inline-flex items-center justify-between min-w-[108px] min-h-[44px] rounded-[8px]"
                                         style={{
                                           backgroundColor: "var(--guest-accent)",
                                           color: "var(--guest-accent-fg)",
@@ -2939,18 +2979,18 @@ export default function GuestQrPortalPage() {
                                           type="button"
                                           aria-label={`Remove one ${item.name}`}
                                           onClick={(e) => decrementItemFromCart(e, item.id)}
-                                          className="w-8 h-10 flex items-center justify-center cursor-pointer"
+                                          className="w-10 h-11 flex items-center justify-center cursor-pointer"
                                         >
                                           <Minus className="w-4 h-4" />
                                         </button>
-                                        <span className="text-base font-semibold tabular-nums">
+                                        <span className="text-sm font-semibold tabular-nums min-w-[20px] text-center">
                                           {qty}
                                         </span>
                                         <button
                                           type="button"
                                           aria-label={`Add one more ${item.name}`}
                                           onClick={(e) => handleQuickAddMenuItem(e, item)}
-                                          className="w-8 h-10 flex items-center justify-center cursor-pointer"
+                                          className="w-10 h-11 flex items-center justify-center cursor-pointer"
                                         >
                                           <Plus className="w-4 h-4" />
                                         </button>
@@ -3016,12 +3056,12 @@ export default function GuestQrPortalPage() {
               </div>
 
               {!isVerified && orders.length === 0 ? (
-                <div className="bg-[#FFFCF7] rounded-2xl p-6 text-center border border-[#E6DEC8] space-y-3">
+                <div className="bg-[#FFFCF7] rounded-lg p-6 text-center border border-[#D8CEC1] space-y-3">
                   <Lock className="w-8 h-8 text-[#A77B38] mx-auto" />
-                  <h3 className="text-sm font-bold text-[#1E1B18]">
+                  <h3 className="text-sm font-bold text-[#292320]">
                     {isRoomQr ? "Verify Your Room Stay to Track Orders" : "No Active Table Orders Yet"}
                   </h3>
-                  <p className="text-xs text-[#6E655F]">
+                  <p className="text-xs text-[#71675E]">
                     {isRoomQr
                       ? "For guest privacy, room order history is protected behind stay verification."
                       : "Place an item from the Digital Menu to begin tracking your meal."}
@@ -3030,7 +3070,7 @@ export default function GuestQrPortalPage() {
                     <button
                       type="button"
                       onClick={() => setShowVerifyModal(true)}
-                      className="px-4 py-2 rounded-xl bg-[#6B2837] text-white text-xs font-bold"
+                      className="min-h-[44px] px-5 rounded-md bg-[#6B2837] text-[#FFFCF7] text-xs font-bold inline-flex items-center justify-center cursor-pointer"
                     >
                       Verify Room Stay
                     </button>
@@ -3038,23 +3078,23 @@ export default function GuestQrPortalPage() {
                     <button
                       type="button"
                       onClick={() => setActiveTab("MENU")}
-                      className="px-4 py-2 rounded-xl bg-[#6B2837] text-white text-xs font-bold"
+                      className="min-h-[44px] px-5 rounded-md bg-[#6B2837] text-[#FFFCF7] text-xs font-bold inline-flex items-center justify-center cursor-pointer"
                     >
                       Browse Menu
                     </button>
                   )}
                 </div>
               ) : orders.length === 0 ? (
-                <div className="bg-[#FFFCF7] rounded-2xl p-6 text-center border border-[#E6DEC8] space-y-3">
+                <div className="bg-[#FFFCF7] rounded-lg p-6 text-center border border-[#D8CEC1] space-y-3">
                   <ChefHat className="w-9 h-9 text-[#A77B38] mx-auto" />
-                  <h3 className="text-sm font-bold text-[#1E1B18]">No Orders Placed Yet</h3>
-                  <p className="text-xs text-[#6E655F]">
+                  <h3 className="text-sm font-bold text-[#292320]">No Orders Placed Yet</h3>
+                  <p className="text-xs text-[#71675E]">
                     Your freshly prepared dishes will appear here with live kitchen progress.
                   </p>
                   <button
                     type="button"
                     onClick={() => setActiveTab("MENU")}
-                    className="px-4 py-2 rounded-xl bg-[#6B2837] text-white text-xs font-bold"
+                    className="min-h-[44px] px-5 rounded-md bg-[#6B2837] text-[#FFFCF7] text-xs font-bold inline-flex items-center justify-center cursor-pointer"
                   >
                     Explore Digital Menu
                   </button>
@@ -3317,19 +3357,19 @@ export default function GuestQrPortalPage() {
               </div>
 
               {isRoomQr && !isVerified && (
-                <div className="bg-[#FFFCF7] rounded-2xl p-4 border border-[#A77B38] shadow-sm flex items-center justify-between gap-3">
+                <div className="bg-[#FFFCF7] rounded-lg p-4 border border-[#A77B38] flex items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold text-[#6B2837]">
                       Room Verification Required
                     </p>
-                    <p className="text-[11px] text-[#6E655F]">
+                    <p className="text-xs text-[#71675E] mt-0.5">
                       Unlock housekeeping, extra towels, and express checkout for {locationBadgeText}.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowVerifyModal(true)}
-                    className="px-3 py-2 rounded-xl bg-[#6B2837] text-white text-xs font-bold shrink-0"
+                    className="min-h-[44px] px-4 rounded-md bg-[#6B2837] text-[#FFFCF7] text-xs font-bold shrink-0 cursor-pointer"
                   >
                     Verify Room
                   </button>
@@ -3337,16 +3377,17 @@ export default function GuestQrPortalPage() {
               )}
 
               {/* Optional Custom Note */}
-              <div className="bg-[#FFFCF7] rounded-2xl p-3.5 border border-[#E6DEC8] shadow-sm">
-                <label className="block text-xs font-bold text-[#1E1B18] mb-1.5">
+              <div className="bg-[#FFFCF7] rounded-lg p-3.5 border border-[#D8CEC1]">
+                <label htmlFor="guest-service-note" className="block text-xs font-bold text-[#292320] mb-1.5">
                   Optional Note for Staff
                 </label>
                 <input
+                  id="guest-service-note"
                   type="text"
                   value={serviceNote}
                   onChange={(e) => setServiceNote(e.target.value)}
                   placeholder={isRoomQr ? "e.g., Extra towels, pillows, late checkout..." : "e.g., Extra plates, baby chair, spicy sauce..."}
-                  className="w-full px-3 py-2 rounded-xl bg-[#FAF6F0] border border-[#E2D9C8] text-xs text-[#1E1B18] focus:outline-none focus:border-[#6B2837]"
+                  className="w-full h-11 px-3 rounded-md bg-[#F7F3EC] border border-[#D8CEC1] text-sm text-[#292320] focus:outline-none focus:bg-[#FFFCF7] focus:border-[#6B2837]"
                 />
               </div>
 
@@ -3571,7 +3612,7 @@ export default function GuestQrPortalPage() {
               </div>
 
               {orders.length === 0 ? (
-                <div className="bg-[#FFFCF7] rounded-2xl p-8 text-center border border-[#EEE7DD] space-y-2">
+                <div className="bg-[#FFFCF7] rounded-lg p-6 text-center border border-[#D8CEC1] space-y-2.5">
                   <Receipt className="w-8 h-8 text-[#A77B38] mx-auto" />
                   <p className="text-sm font-bold text-[#292320]">No Orders Placed Yet</p>
                   <p className="text-xs text-[#71675E]">
@@ -3580,7 +3621,7 @@ export default function GuestQrPortalPage() {
                   <button
                     type="button"
                     onClick={() => setActiveTab("MENU")}
-                    className="px-4 py-2 rounded-xl bg-[#6B2837] text-white text-xs font-bold mt-2 cursor-pointer"
+                    className="min-h-[44px] px-5 rounded-md bg-[#6B2837] text-[#FFFCF7] text-xs font-bold mt-2 inline-flex items-center justify-center cursor-pointer"
                   >
                     Browse Menu
                   </button>
@@ -3952,27 +3993,27 @@ export default function GuestQrPortalPage() {
           )}
 
           {/* Legal & Privacy Footer */}
-          <footer className="pt-6 pb-4 border-t border-[#D8CEC1] text-center space-y-1.5 text-[11px] text-[#857B72]">
-            <p className="font-medium text-[#57504A]">
+          <footer className="pt-5 pb-4 border-t border-[#D8CEC1] text-center space-y-1 text-xs text-[#71675E]">
+            <p className="font-medium text-[#292320]">
               {qrLocation.business.name} • Secure Guest Self-Service Portal
             </p>
-            <div className="flex items-center justify-center gap-3">
-              <a href="/terms" className="hover:text-[#1A1614] underline">
+            <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
+              <a href="/terms" className="inline-flex items-center min-h-[44px] px-2 hover:text-[#292320] underline">
                 Terms of Service
               </a>
-              <span>•</span>
-              <a href="/privacy" className="hover:text-[#1A1614] underline">
+              <span aria-hidden="true">•</span>
+              <a href="/privacy" className="inline-flex items-center min-h-[44px] px-2 hover:text-[#292320] underline">
                 Privacy Policy
               </a>
-              <span>•</span>
-              <span>Room & Table Data Protected</span>
+              <span aria-hidden="true">•</span>
+              <span className="px-1">Room &amp; Table Data Protected</span>
             </div>
           </footer>
         </main>
 
         {/* Floating Cart Bar (ONLY on MENU tab when cart drawer is closed) */}
         {activeTab === "MENU" && !isCartOpen && cartSummary.count > 0 && (
-          <div className="fixed bottom-20 left-0 right-0 z-30 max-w-lg mx-auto px-4 pb-[env(safe-area-inset-bottom)]">
+          <div className="fixed bottom-20 left-0 right-0 z-30 max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto px-4 pb-[env(safe-area-inset-bottom)]">
             <button
               type="button"
               onClick={() => setIsCartOpen(true)}
@@ -3999,9 +4040,9 @@ export default function GuestQrPortalPage() {
           </div>
         )}
 
-        {/* Sticky Bottom Navigation Bar — 44px+ tap targets, hairline top border, lifted dark surface */}
+        {/* Sticky Bottom Navigation Bar — 44px+ tap targets, hairline top border */}
         <nav
-          className="fixed bottom-0 left-0 right-0 z-30 max-w-lg mx-auto px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
+          className="fixed bottom-0 left-0 right-0 z-30 max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
           style={{
             backgroundColor: "var(--guest-surface)",
             borderTop: "1px solid var(--guest-border)",
@@ -4132,23 +4173,23 @@ export default function GuestQrPortalPage() {
                       type="button"
                       aria-label="Close dish details"
                       onClick={() => setCustomizingItem(null)}
-                      className="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#FFFCF7] border border-[#D8CEC1] flex items-center justify-center text-[#292320] hover:bg-[#F7F3EC] transition cursor-pointer"
+                      className="absolute top-3 right-3 w-11 h-11 rounded-full bg-[#FFFCF7] border border-[#D8CEC1] flex items-center justify-center text-[#292320] hover:bg-[#F7F3EC] transition cursor-pointer"
                     >
-                      <X className="w-4 h-4" />
+                      <X className="w-5 h-5" />
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between px-4 py-3 bg-[#F7F3EC] border-b border-[#EEE7DD] shrink-0">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B2837]">
+                  <div className="flex items-center justify-between px-4 py-2.5 bg-[#F7F3EC] border-b border-[#EEE7DD] shrink-0">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#6B2837]">
                       {realSectionName}
                     </span>
                     <button
                       type="button"
                       aria-label="Close dish details"
                       onClick={() => setCustomizingItem(null)}
-                      className="w-8 h-8 rounded-full bg-[#FFFCF7] border border-[#D8CEC1] flex items-center justify-center text-[#292320] hover:bg-[#EEE7DD] transition cursor-pointer"
+                      className="w-11 h-11 rounded-md bg-[#FFFCF7] border border-[#D8CEC1] flex items-center justify-center text-[#292320] hover:bg-[#EEE7DD] transition cursor-pointer"
                     >
-                      <X className="w-4 h-4" />
+                      <X className="w-5 h-5" />
                     </button>
                   </div>
                 )}
@@ -4165,17 +4206,17 @@ export default function GuestQrPortalPage() {
                       </span>
                     </div>
                     {customizingItem.description && (
-                      <p className="text-xs text-[#71675E] leading-relaxed mt-1">
+                      <p className="text-sm text-[#71675E] leading-relaxed mt-1">
                         {customizingItem.description}
                       </p>
                     )}
                     {Array.isArray(customizingItem.allergens) && customizingItem.allergens.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                        <span className="text-[10px] font-bold uppercase text-[#946000]">Allergens:</span>
+                        <span className="text-xs font-bold uppercase text-[#946000]">Allergens:</span>
                         {customizingItem.allergens.map((alg) => (
                           <span
                             key={alg}
-                            className="px-1.5 py-0.5 rounded bg-[#FDF7ED] border border-[#EDD7AD] text-[10px] font-semibold text-[#946000]"
+                            className="px-2 py-0.5 rounded bg-[#FDF7ED] border border-[#EDD7AD] text-xs font-semibold text-[#946000]"
                           >
                             {alg}
                           </span>
@@ -4186,20 +4227,20 @@ export default function GuestQrPortalPage() {
 
                   {/* Real Culinary Metrics from Menu */}
                   <div className="grid grid-cols-2 gap-2">
-                    <div className="bg-[#F7F3EC] rounded-lg p-2.5 text-center border border-[#EEE7DD] space-y-0.5">
+                    <div className="bg-[#F7F3EC] rounded-lg p-3 text-center border border-[#EEE7DD] space-y-0.5">
                       <Clock className="w-4 h-4 text-[#A77B38] mx-auto" />
-                      <p className="text-xs font-bold text-[#292320] tabular-nums">
+                      <p className="text-sm font-bold text-[#292320] tabular-nums">
                         {customizingItem.prepTimeMinutes || 15} mins
                       </p>
-                      <p className="text-[9px] uppercase font-semibold text-[#71675E]">Est. Prep Time</p>
+                      <p className="text-xs uppercase font-semibold text-[#71675E]">Est. Prep Time</p>
                     </div>
 
-                    <div className="bg-[#F7F3EC] rounded-lg p-2.5 text-center border border-[#EEE7DD] space-y-0.5">
+                    <div className="bg-[#F7F3EC] rounded-lg p-3 text-center border border-[#EEE7DD] space-y-0.5">
                       <ChefHat className="w-4 h-4 text-[#6B2837] mx-auto" />
-                      <p className="text-xs font-bold text-[#292320] truncate">
+                      <p className="text-sm font-bold text-[#292320] truncate">
                         {realSectionName}
                       </p>
-                      <p className="text-[9px] uppercase font-semibold text-[#71675E]">Menu Section</p>
+                      <p className="text-xs uppercase font-semibold text-[#71675E]">Menu Section</p>
                     </div>
                   </div>
 
@@ -4213,10 +4254,10 @@ export default function GuestQrPortalPage() {
                       return (
                         <div key={group.id} className="space-y-2 pt-2 border-t border-[#EEE7DD]">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-[#292320]">
+                            <span className="text-sm font-bold text-[#292320]">
                               {group.displayName || group.name}
                             </span>
-                            <span className={`text-[10px] font-semibold ${group.isRequired ? "text-[#6B2837]" : "text-[#71675E]"}`}>
+                            <span className={`text-xs font-semibold ${group.isRequired ? "text-[#6B2837]" : "text-[#71675E]"}`}>
                               {group.isRequired ? "Required" : "Optional"}
                               {group.maxSelect && group.maxSelect > 1 ? ` (up to ${group.maxSelect})` : ""}
                             </span>
@@ -4228,7 +4269,7 @@ export default function GuestQrPortalPage() {
                               return (
                                 <label
                                   key={opt.id}
-                                  className={`flex items-center justify-between p-2.5 rounded-lg border text-xs transition ${
+                                  className={`flex items-center justify-between min-h-[44px] px-3 py-2 rounded-lg border text-sm transition ${
                                     unavailable
                                       ? "border-[#EEE7DD] bg-[#F7F3EC] text-[#71675E] opacity-60 cursor-not-allowed"
                                       : checked
@@ -4236,7 +4277,7 @@ export default function GuestQrPortalPage() {
                                       : "border-[#EEE7DD] bg-[#FFFCF7] text-[#292320] hover:bg-[#F7F3EC]/50 cursor-pointer"
                                   }`}
                                 >
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex items-center gap-2.5">
                                     <input
                                       type={isSingleSelect ? "radio" : "checkbox"}
                                       name={isSingleSelect ? `mod-group-${group.id}` : undefined}
@@ -4256,7 +4297,7 @@ export default function GuestQrPortalPage() {
                                       className="accent-[#6B2837] w-4 h-4 rounded"
                                     />
                                     <span>{opt.name}</span>
-                                    {unavailable && <span className="text-[10px] text-[#B33432] font-semibold">(Sold Out)</span>}
+                                    {unavailable && <span className="text-xs text-[#B33432] font-semibold">(Sold Out)</span>}
                                   </div>
                                   {toCents(opt.priceDelta) > 0 && (
                                     <span className="text-[#6B2837] font-bold tabular-nums">
@@ -4273,45 +4314,48 @@ export default function GuestQrPortalPage() {
 
                   {/* Cooking / Preparation Notes */}
                   <div className="space-y-1.5 pt-2 border-t border-[#EEE7DD]">
-                    <label className="block text-xs font-bold text-[#292320]">
+                    <label htmlFor="guest-custom-item-notes" className="block text-xs font-bold text-[#292320]">
                       Special Instructions
                     </label>
                     <input
+                      id="guest-custom-item-notes"
                       type="text"
                       value={customItemNotes}
                       onChange={(e) => setCustomItemNotes(e.target.value)}
                       placeholder="e.g. Less spicy, no coriander, extra sauce..."
-                      className="w-full px-3 py-2 rounded-lg bg-[#FFFCF7] border border-[#EEE7DD] text-xs text-[#292320] focus:outline-none focus:border-[#6B2837]"
+                      className="w-full h-11 px-3 rounded-lg bg-[#FFFCF7] border border-[#D8CEC1] text-sm text-[#292320] focus:outline-none focus:border-[#6B2837]"
                     />
                   </div>
                 </div>
 
                 {/* Footer Action Bar */}
-                <div className="p-3.5 bg-[#FFFCF7] border-t border-[#EEE7DD] flex items-center gap-3 shrink-0">
-                  <div className="flex items-center gap-2 bg-[#FAF6F0] p-1 rounded-lg border border-[#EEE7DD]">
+                <div className="px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-[#FFFCF7] border-t border-[#EEE7DD] flex items-center gap-3 shrink-0">
+                  <div className="flex items-center gap-1 bg-[#FAF6F0] rounded-lg border border-[#D8CEC1]">
                     <button
                       type="button"
+                      aria-label="Decrease quantity"
                       onClick={() => setCustomItemQty((q) => Math.max(1, q - 1))}
-                      className="w-7 h-7 rounded bg-[#FFFCF7] border border-[#EEE7DD] flex items-center justify-center text-[#292320] cursor-pointer"
+                      className="w-11 h-11 rounded-l-lg flex items-center justify-center text-[#292320] cursor-pointer"
                     >
-                      <Minus className="w-3.5 h-3.5" />
+                      <Minus className="w-4 h-4" />
                     </button>
-                    <span className="text-xs font-bold w-5 text-center tabular-nums text-[#292320]">
+                    <span className="text-sm font-bold w-6 text-center tabular-nums text-[#292320]">
                       {customItemQty}
                     </span>
                     <button
                       type="button"
+                      aria-label="Increase quantity"
                       onClick={() => setCustomItemQty((q) => q + 1)}
-                      className="w-7 h-7 rounded bg-[#FFFCF7] border border-[#EEE7DD] flex items-center justify-center text-[#292320] cursor-pointer"
+                      className="w-11 h-11 rounded-r-lg flex items-center justify-center text-[#292320] cursor-pointer"
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-4 h-4" />
                     </button>
                   </div>
 
                   <button
                     type="button"
                     onClick={handleConfirmCustomItem}
-                    className="flex-1 py-2.5 px-4 rounded-lg bg-[#6B2837] text-white font-bold text-xs hover:bg-[#541E2A] transition flex items-center justify-between cursor-pointer shadow-xs"
+                    className="flex-1 min-h-[44px] px-4 rounded-lg bg-[#6B2837] text-[#FFFCF7] font-bold text-sm hover:bg-[#541E2A] transition flex items-center justify-between cursor-pointer"
                   >
                     <span>Add to Tray</span>
                     <span className="tabular-nums font-extrabold">
@@ -4329,19 +4373,22 @@ export default function GuestQrPortalPage() {
            ========================================================= */}
         {isCartOpen && (
           <div
-            className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:p-4"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
             style={{ backgroundColor: "rgba(24, 20, 18, 0.56)" }}
+            onClick={() => setIsCartOpen(false)}
           >
             <div
-              className="w-full max-w-md rounded-t-[16px] sm:rounded-[16px] p-4 max-h-[88dvh] overflow-y-auto space-y-6"
+              className="w-full max-w-lg rounded-t-[16px] sm:rounded-[16px] max-h-[90dvh] flex flex-col overflow-hidden"
               style={{
                 backgroundColor: "var(--guest-surface-raised)",
                 border: "1px solid var(--guest-border)",
                 boxShadow: "var(--guest-shadow-soft)",
               }}
+              onClick={(e) => e.stopPropagation()}
             >
+              {/* Sticky Cart Header */}
               <div
-                className="flex items-center justify-between gap-3 pb-3"
+                className="flex items-center justify-between gap-3 px-4 py-3 shrink-0"
                 style={{ borderBottom: "1px solid var(--guest-border)" }}
               >
                 <div className="flex items-center gap-2 min-w-0">
@@ -4369,7 +4416,7 @@ export default function GuestQrPortalPage() {
               </div>
 
               {cart.length === 0 ? (
-                <div className="py-8 text-center space-y-4">
+                <div className="p-6 py-10 text-center space-y-4 overflow-y-auto">
                   <p
                     className="text-base font-normal max-w-[40ch] mx-auto"
                     style={{ color: "var(--guest-muted)" }}
@@ -4386,6 +4433,8 @@ export default function GuestQrPortalPage() {
                 </div>
               ) : (
                 <>
+                  {/* Scrollable Cart Items + Delivery/Takeaway Form */}
+                  <div className="flex-1 overflow-y-auto p-4 space-y-5">
                   <div className="space-y-3">
                     {cart.map((line) => (
                       <div
@@ -4783,10 +4832,15 @@ export default function GuestQrPortalPage() {
                       {qrLocation.guestPolicy.cancellationPolicyText}
                     </div>
                   )}
+                  </div>
 
+                  {/* Sticky Cart Footer (Always visible in Dine-In, Takeaway & Delivery modes) */}
                   <div
-                    className="pt-4 space-y-4"
-                    style={{ borderTop: "1px solid var(--guest-border)" }}
+                    className="shrink-0 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] space-y-3"
+                    style={{
+                      backgroundColor: "var(--guest-surface-raised)",
+                      borderTop: "1px solid var(--guest-border)",
+                    }}
                   >
                     <div className="flex items-center justify-between text-base">
                       <span style={{ color: "var(--guest-muted)" }}>Estimated Subtotal</span>
@@ -4803,7 +4857,7 @@ export default function GuestQrPortalPage() {
                       type="button"
                       disabled={submittingOrder}
                       onClick={handleSubmitOrder}
-                      className="guest-btn-primary w-full px-4 inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="guest-btn-primary w-full min-h-[48px] px-4 inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Send className="w-5 h-5 shrink-0" />
                       <span>
@@ -5138,14 +5192,14 @@ export default function GuestQrPortalPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search dishes, momos, drinks..."
-                    className="w-full pl-9 pr-8 py-2 rounded-lg bg-[#F7F3EC] border border-[#D8CEC1] text-xs sm:text-sm text-[#292320] focus:outline-none focus:bg-[#FFFCF7] focus:border-[#6B2837]"
+                    className="w-full h-11 pl-9 pr-10 rounded-lg bg-[#F7F3EC] border border-[#D8CEC1] text-sm text-[#292320] focus:outline-none focus:bg-[#FFFCF7] focus:border-[#6B2837]"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       aria-label="Clear search"
                       onClick={() => setSearchQuery("")}
-                      className="absolute right-2.5 text-[#71675E] hover:text-[#292320] p-1 cursor-pointer"
+                      className="absolute right-1 w-9 h-9 flex items-center justify-center text-[#71675E] hover:text-[#292320] cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -5159,7 +5213,7 @@ export default function GuestQrPortalPage() {
                     }
                     setIsSearchModalOpen(false);
                   }}
-                  className="px-3 py-2 text-xs font-bold text-[#6B2837] hover:bg-[#F7F3EC] rounded-lg transition cursor-pointer"
+                  className="min-h-[44px] px-3 text-xs font-bold text-[#6B2837] hover:bg-[#F7F3EC] rounded-lg transition cursor-pointer"
                 >
                   Close
                 </button>
@@ -5194,10 +5248,10 @@ export default function GuestQrPortalPage() {
                                 <FoodImage item={item} iconClassName="w-5 h-5" />
                               </div>
                               <div className="min-w-0">
-                                <h4 className="text-xs font-bold text-[#292320] truncate">
+                                <h4 className="text-sm font-bold text-[#292320] truncate">
                                   {item.name}
                                 </h4>
-                                <p className="text-[11px] text-[#6B2837] font-extrabold tabular-nums">
+                                <p className="text-xs text-[#6B2837] font-extrabold tabular-nums">
                                   {formatNPR(item.basePrice)}
                                 </p>
                               </div>
@@ -5205,7 +5259,7 @@ export default function GuestQrPortalPage() {
                             <button
                               type="button"
                               onClick={(e) => handleQuickAddMenuItem(e, item)}
-                              className="h-8 px-3 rounded-md bg-[#6B2837] text-[#FFFCF7] text-xs font-bold shrink-0 cursor-pointer"
+                              className="min-h-[44px] px-3.5 rounded-md bg-[#6B2837] text-[#FFFCF7] text-xs font-bold shrink-0 cursor-pointer"
                             >
                               + Add
                             </button>
@@ -5221,7 +5275,7 @@ export default function GuestQrPortalPage() {
                         <ChefHat className="w-4 h-4 text-[#6B2837]" />
                         Chef&apos;s Picks
                       </span>
-                      <span className="text-[10px] text-[#71675E] font-semibold">Menu Favorites</span>
+                      <span className="text-xs text-[#71675E] font-semibold">Menu Favorites</span>
                     </div>
 
                     <div className="space-y-2">
@@ -5239,11 +5293,11 @@ export default function GuestQrPortalPage() {
                               <FoodImage item={item} iconClassName="w-5 h-5" />
                             </div>
                             <div className="min-w-0 space-y-0.5">
-                              <h4 className="text-xs font-bold text-[#292320] truncate">
+                              <h4 className="text-sm font-bold text-[#292320] truncate">
                                 {item.name}
                               </h4>
                               {item.description && (
-                                <p className="text-[11px] text-[#71675E] line-clamp-1">
+                                <p className="text-xs text-[#71675E] line-clamp-1">
                                   {item.description}
                                 </p>
                               )}
@@ -5255,7 +5309,7 @@ export default function GuestQrPortalPage() {
                           <button
                             type="button"
                             onClick={(e) => handleQuickAddMenuItem(e, item)}
-                            className="h-8 px-3 rounded-md bg-[#6B2837] text-[#FFFCF7] text-xs font-bold hover:bg-[#541E2A] transition shrink-0 cursor-pointer"
+                            className="min-h-[44px] px-3.5 rounded-md bg-[#6B2837] text-[#FFFCF7] text-xs font-bold hover:bg-[#541E2A] transition shrink-0 cursor-pointer"
                           >
                             + Add
                           </button>
