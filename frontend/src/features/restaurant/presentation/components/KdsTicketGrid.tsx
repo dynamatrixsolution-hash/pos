@@ -3,13 +3,8 @@
 import React, { useMemo } from "react";
 import {
   Clock,
-  CheckCircle2,
   UtensilsCrossed,
-  Store,
-  ShoppingBag,
-  Truck,
   RotateCcw,
-  Check,
   X,
 } from "lucide-react";
 import {
@@ -56,11 +51,11 @@ function parseLineNote(raw?: string | null): { isParcel: boolean; cleanNote: str
 }
 
 const LINE_STATUS_META = {
-  QUEUED: { label: "New", badge: "bg-[#EEE7DD] text-[#71675E] border-[#D8CEC1]" },
-  PREPARING: { label: "Cooking", badge: "bg-[#FDF5E7] text-[#946000] border-[#EDD7AD]" },
-  READY: { label: "Ready", badge: "bg-[#EAF3EE] text-[#28634B] border-[#C3DED0]" },
-  SERVED: { label: "Served", badge: "bg-[#EDF4F9] text-[#315F85] border-[#B8D2E6]" },
-  CANCELLED: { label: "Cancelled", badge: "bg-[#FAEAEC] text-[#B33432] border-[#E9B6B7]" },
+  QUEUED: { label: "New", dot: "bg-[#71675E]", text: "text-[#71675E]" },
+  PREPARING: { label: "Cooking", dot: "bg-[#946000]", text: "text-[#946000]" },
+  READY: { label: "Ready", dot: "bg-[#28634B]", text: "text-[#28634B]" },
+  SERVED: { label: "Served", dot: "bg-[#71675E]", text: "text-[#71675E]" },
+  CANCELLED: { label: "Cancelled", dot: "bg-[#B33432]", text: "text-[#B33432]" },
 } as const;
 
 export const KdsTicketGrid: React.FC = () => {
@@ -177,12 +172,12 @@ export const KdsTicketGrid: React.FC = () => {
 
   if (groupedRounds.length === 0) {
     return (
-      <div className="py-10 px-4 text-center rounded-md border border-dashed border-[#D8CEC1] bg-[#FFFCF7] space-y-1.5">
-        <UtensilsCrossed className="h-7 w-7 text-[#71675E]/40 mx-auto" />
-        <h3 className="text-xs font-bold text-[#292320]">
+      <div className="py-16 px-5 text-center rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] space-y-2">
+        <UtensilsCrossed className="h-6 w-6 text-[#71675E]/50 mx-auto" />
+        <h3 className="text-sm font-semibold text-[#292320]">
           {activeTab === "ACTIVE" ? "No Active Kitchen Orders" : "No Served Orders"}
         </h3>
-        <p className="text-[11px] text-[#71675E]">
+        <p className="text-xs text-[#71675E]">
           {activeTab === "ACTIVE"
             ? "New dine-in, takeaway, and delivery orders will appear here automatically."
             : "Completed order rounds will appear here."}
@@ -192,7 +187,7 @@ export const KdsTicketGrid: React.FC = () => {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-2.5 pb-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
       {groupedRounds.map((group) => {
         const ticket = group.primaryTicket;
         const timeInfo = formatElapsedTime(group.createdAt, now);
@@ -225,87 +220,75 @@ export const KdsTicketGrid: React.FC = () => {
 
         const advanceGroupStatus = (newStatus: "PREPARING" | "READY" | "SERVED") => {
           for (const t of group.tickets) {
-            updateTicketStatus(t.id, newStatus);
+            void updateTicketStatus(t.id, newStatus);
           }
         };
 
-        const headerBg = isServed || isReady
-          ? "bg-[#EAF3EE] border-[#C3DED0]"
-          : isDelayed
-          ? "bg-[#FAEAEC] border-[#E9B6B7]"
-          : isWarning
-          ? "bg-[#FDF5E7] border-[#EDD7AD]"
-          : "bg-[#EEE7DD] border-[#D8CEC1]";
+        const topAccent = isDelayed
+          ? "border-t-2 border-t-[#B33432]"
+          : isReady
+          ? "border-t-2 border-t-[#28634B]"
+          : isPreparing
+          ? "border-t-2 border-t-[#946000]"
+          : "";
+
+        const activeItemCount = group.allLines.filter((l) => l.status !== "CANCELLED").length;
 
         return (
-          <div
+          <article
             key={group.key}
-            className={`rounded-md border bg-[#FFFCF7] flex flex-col justify-between overflow-hidden ${
-              isDelayed
-                ? "border-[#E9B6B7]"
-                : isReady
-                ? "border-[#C3DED0]"
-                : "border-[#D8CEC1]"
-            }`}
+            className={`rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] flex flex-col justify-between ${topAccent}`}
           >
             {/* Ticket Header */}
-            <div className={`px-2.5 py-2 border-b flex items-center justify-between gap-2 ${headerBg}`}>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="font-mono font-bold text-[#292320] text-sm tabular-nums truncate">
-                  {shortTicketDisplay}
-                </span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#6B2837] text-[#FFFCF7] shrink-0">
-                  R{ticket.round?.roundNumber || 1}
-                </span>
-                <span className="text-xs font-semibold text-[#292320] truncate flex items-center gap-1">
-                  {orderType === "TAKEAWAY" ? (
-                    <ShoppingBag className="h-3.5 w-3.5 text-[#946000] shrink-0" />
-                  ) : orderType === "DELIVERY" ? (
-                    <Truck className="h-3.5 w-3.5 text-[#315F85] shrink-0" />
-                  ) : (
-                    <Store className="h-3.5 w-3.5 text-[#6B2837] shrink-0" />
-                  )}
-                  <span className="truncate">{destinationLabel}</span>
-                </span>
+            <div className="px-5 py-4 border-b border-[#EAE2D6] flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h3 className="text-sm font-bold text-[#292320] truncate">
+                    {destinationLabel}
+                  </h3>
+                  <span className="text-[11px] font-mono text-[#71675E] tabular-nums shrink-0">
+                    {shortTicketDisplay}
+                  </span>
+                  <span className="text-[10px] font-semibold text-[#71675E] border border-[#D8CEC1] px-1.5 py-0.5 rounded-sm shrink-0">
+                    R{ticket.round?.roundNumber || 1}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-[11px] text-[#71675E]">
+                  <span className="truncate">
+                    {group.isConsolidated && group.tickets.length > 1
+                      ? `${group.tickets.length} Stations`
+                      : ticket.station?.name || "Main Kitchen"}
+                  </span>
+                  <span>&middot;</span>
+                  <span className="tabular-nums shrink-0">
+                    {activeItemCount} {activeItemCount === 1 ? "item" : "items"}
+                  </span>
+                </div>
               </div>
 
               {isServed ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#FFFCF7] text-[#28634B] border border-[#C3DED0] shrink-0">
-                  <CheckCircle2 className="h-3 w-3" />
+                <span className="text-xs font-semibold text-[#28634B] shrink-0">
                   Served
                 </span>
               ) : (
                 <span
-                  className={`inline-flex items-center gap-1 font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md tabular-nums shrink-0 border ${
+                  className={`inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums shrink-0 ${
                     isDelayed
-                      ? "bg-[#B33432] text-[#FFFCF7] border-[#B33432]"
+                      ? "text-[#B33432]"
                       : isWarning
-                      ? "bg-[#946000] text-[#FFFCF7] border-[#946000]"
-                      : "bg-[#FFFCF7] text-[#292320] border-[#D8CEC1]"
+                      ? "text-[#946000]"
+                      : "text-[#292320]"
                   }`}
                   title={`Ordered at ${new Date(group.createdAt).toLocaleTimeString()}`}
                 >
-                  <Clock className="h-3 w-3" />
+                  <Clock className="h-3.5 w-3.5" />
                   {timeInfo.display}
                 </span>
               )}
             </div>
 
-            {/* Station Sub-Bar */}
-            <div className="px-2.5 py-1 bg-[#F7F3EC]/60 border-b border-[#D8CEC1]/60 flex items-center justify-between text-[11px] text-[#71675E]">
-              <span className="font-medium truncate">
-                {group.isConsolidated && group.tickets.length > 1
-                  ? `${group.tickets.length} Stations`
-                  : ticket.station?.name || "Main Kitchen"}
-              </span>
-              <span className="tabular-nums shrink-0">
-                {group.allLines.filter((l) => l.status !== "CANCELLED").length}{" "}
-                {group.allLines.filter((l) => l.status !== "CANCELLED").length === 1 ? "item" : "items"}
-              </span>
-            </div>
-
-            {/* Dish Lines — Clean Single-Row Per-Item Controls */}
-            <div className="divide-y divide-[#D8CEC1]/50 flex-1 overflow-y-auto">
+            {/* Dish Lines */}
+            <div className="divide-y divide-[#EAE2D6] flex-1">
               {group.allLines.map((line) => {
                 const status = (line.status || "QUEUED") as keyof typeof LINE_STATUS_META;
                 const statusMeta = LINE_STATUS_META[status] || LINE_STATUS_META.QUEUED;
@@ -320,73 +303,64 @@ export const KdsTicketGrid: React.FC = () => {
                 return (
                   <div
                     key={`${line.ticketId}_${line.id}`}
-                    className={`px-2.5 py-2 flex items-center justify-between gap-2 transition-colors ${
-                      isLineCancelled ? "opacity-50 bg-[#F7F3EC]/40" : "hover:bg-[#F7F3EC]/40"
+                    className={`px-5 py-3.5 flex items-start justify-between gap-3 ${
+                      isLineCancelled ? "opacity-45" : ""
                     }`}
                   >
-                    {/* Left: Qty + Item Info + Status */}
+                    {/* Left: Qty + Item Name + Subtle Meta */}
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-bold text-[#292320] text-xs tabular-nums shrink-0 px-1.5 py-0.5 rounded bg-[#EEE7DD]">
-                          {line.quantity}x
+                      <div className="flex items-baseline gap-2 min-w-0">
+                        <span className="font-mono font-bold text-[#292320] text-xs tabular-nums shrink-0">
+                          {line.quantity}&times;
                         </span>
                         <span
-                          className={`text-xs font-semibold truncate ${
+                          className={`text-xs font-semibold leading-snug ${
                             isLineCancelled || isLineServed
                               ? "line-through text-[#71675E]"
                               : "text-[#292320]"
                           }`}
-                          title={line.itemName}
                         >
                           {line.itemName}
                         </span>
                       </div>
 
-                      <div className="flex items-center flex-wrap gap-1.5">
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${statusMeta.badge}`}
-                        >
+                      <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-[11px]">
+                        <span className={`inline-flex items-center gap-1.5 font-medium ${statusMeta.text}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dot}`} />
                           {statusMeta.label}
                         </span>
 
                         {isParcel && orderType === "DINE_IN" && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#FDF5E7] text-[#946000] border border-[#EDD7AD]">
-                            Parcel
-                          </span>
+                          <span className="text-[#292320] font-medium">Parcel</span>
                         )}
 
                         {group.isConsolidated && group.tickets.length > 1 && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F7F3EC] text-[#71675E] border border-[#D8CEC1]">
-                            {line.stationName}
-                          </span>
+                          <span className="text-[#71675E]">{line.stationName}</span>
                         )}
 
                         {line.modifiersSnapshot?.map((mod: any, mIdx: number) => (
-                          <span
-                            key={mIdx}
-                            className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#FDF5E7] text-[#946000] border border-[#EDD7AD]"
-                          >
-                            {mod.optionName || mod.name}
+                          <span key={mIdx} className="text-[#71675E]">
+                            + {mod.optionName || mod.name}
                           </span>
                         ))}
                       </div>
 
                       {cleanNote && (
-                        <p className="text-[11px] text-[#946000] font-medium leading-snug">
+                        <p className="text-[11px] text-[#71675E] italic leading-snug">
                           Note: {cleanNote}
                         </p>
                       )}
                     </div>
 
-                    {/* Right: 1-Tap Item Progress + Item Cancel */}
+                    {/* Right: Clean Single-Tap Controls */}
                     {!isLineCancelled && !isServed && (canUpdateStatus || canCancelLine) && (
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         {canUpdateStatus && isLineQueued && (
                           <button
                             type="button"
                             disabled={isLineBusy}
-                            onClick={() => updateLineStatus(line.ticketId, line.id, "PREPARING")}
-                            className="h-7 px-2.5 rounded-md bg-[#6B2837] hover:bg-[#541E2A] disabled:opacity-50 text-[#FFFCF7] text-[11px] font-semibold cursor-pointer transition-colors"
+                            onClick={() => void updateLineStatus(line.ticketId, line.id, "PREPARING")}
+                            className="h-8 px-2.5 rounded-sm bg-[#6B2837] hover:bg-[#541E2A] disabled:opacity-50 text-[#FFFCF7] text-xs font-medium cursor-pointer transition-colors"
                           >
                             {isLineBusy ? "..." : "Start"}
                           </button>
@@ -395,8 +369,8 @@ export const KdsTicketGrid: React.FC = () => {
                           <button
                             type="button"
                             disabled={isLineBusy}
-                            onClick={() => updateLineStatus(line.ticketId, line.id, "READY")}
-                            className="h-7 px-2.5 rounded-md bg-[#28634B] hover:bg-[#1E4D3A] disabled:opacity-50 text-[#FFFCF7] text-[11px] font-semibold cursor-pointer transition-colors"
+                            onClick={() => void updateLineStatus(line.ticketId, line.id, "READY")}
+                            className="h-8 px-2.5 rounded-sm border border-[#292320] bg-[#292320] hover:bg-[#3F3733] disabled:opacity-50 text-[#FFFCF7] text-xs font-medium cursor-pointer transition-colors"
                           >
                             {isLineBusy ? "..." : "Ready"}
                           </button>
@@ -405,8 +379,8 @@ export const KdsTicketGrid: React.FC = () => {
                           <button
                             type="button"
                             disabled={isLineBusy}
-                            onClick={() => updateLineStatus(line.ticketId, line.id, "SERVED")}
-                            className="h-7 px-2.5 rounded-md bg-[#315F85] hover:bg-[#264B6A] disabled:opacity-50 text-[#FFFCF7] text-[11px] font-semibold cursor-pointer transition-colors"
+                            onClick={() => void updateLineStatus(line.ticketId, line.id, "SERVED")}
+                            className="h-8 px-2.5 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] disabled:opacity-50 text-[#292320] text-xs font-medium cursor-pointer transition-colors"
                           >
                             {isLineBusy ? "..." : "Serve"}
                           </button>
@@ -415,8 +389,8 @@ export const KdsTicketGrid: React.FC = () => {
                           <button
                             type="button"
                             disabled={isLineBusy}
-                            onClick={() => updateLineStatus(line.ticketId, line.id, "READY")}
-                            className="h-7 px-2 rounded-md border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#EEE7DD] disabled:opacity-50 text-[#71675E] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                            onClick={() => void updateLineStatus(line.ticketId, line.id, "READY")}
+                            className="h-8 px-2.5 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] disabled:opacity-50 text-[#71675E] text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
                             title="Move item back to Ready"
                           >
                             <RotateCcw className="h-3 w-3" />
@@ -440,7 +414,7 @@ export const KdsTicketGrid: React.FC = () => {
                             }
                             aria-label={`Cancel ${line.itemName}`}
                             title={`Cancel ${line.itemName}`}
-                            className="h-7 w-7 rounded-md border border-[#E9B6B7] bg-[#FAEAEC] hover:bg-[#F4D5D9] disabled:opacity-50 text-[#B33432] flex items-center justify-center cursor-pointer transition-colors"
+                            className="h-8 w-8 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:border-[#B33432] hover:text-[#B33432] disabled:opacity-50 text-[#71675E] flex items-center justify-center cursor-pointer transition-colors"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -454,71 +428,69 @@ export const KdsTicketGrid: React.FC = () => {
 
             {/* Bottom Bulk Footer */}
             {(canUpdateStatus || (canCancelOrder && activeTab === "ACTIVE" && ticket.order?.id)) && (
-            <div className="px-2.5 py-2 border-t border-[#D8CEC1] bg-[#F7F3EC] flex items-center justify-between gap-2 shrink-0">
-              {canCancelOrder && activeTab === "ACTIVE" && ticket.order?.id && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCancellingTarget({
-                      kind: "ORDER",
-                      ticketId: ticket.id,
-                      orderId: ticket.order.id!,
-                      tableNumber: destinationLabel,
-                    })
-                  }
-                  className="h-8 px-2.5 rounded-lg border border-[#E9B6B7] bg-[#FAEAEC] hover:bg-[#F4D5D9] text-[#B33432] text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
-                  title="Cancel entire order from kitchen"
-                >
-                  <X className="h-3.5 w-3.5" />
-                  <span>Cancel Order</span>
-                </button>
-              )}
+              <div className="px-5 py-3.5 border-t border-[#EAE2D6] bg-[#FAF6F0] flex items-center justify-between gap-2.5 shrink-0">
+                {canCancelOrder && activeTab === "ACTIVE" && ticket.order?.id && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCancellingTarget({
+                        kind: "ORDER",
+                        ticketId: ticket.id,
+                        orderId: ticket.order.id!,
+                        tableNumber: destinationLabel,
+                      })
+                    }
+                    className="h-9 px-3 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:border-[#B33432] hover:text-[#B33432] text-[#71675E] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                    title="Cancel entire order from kitchen"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>Cancel</span>
+                  </button>
+                )}
 
-              {canUpdateStatus && isQueued && (
-                <button
-                  type="button"
-                  onClick={() => advanceGroupStatus("PREPARING")}
-                  className="flex-1 h-8 px-3 rounded-lg bg-[#6B2837] hover:bg-[#541E2A] text-[#FFFCF7] text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  Start All
-                </button>
-              )}
+                {canUpdateStatus && isQueued && (
+                  <button
+                    type="button"
+                    onClick={() => advanceGroupStatus("PREPARING")}
+                    className="flex-1 h-9 px-4 rounded-sm bg-[#6B2837] hover:bg-[#541E2A] text-[#FFFCF7] text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Start All
+                  </button>
+                )}
 
-              {canUpdateStatus && isPreparing && (
-                <button
-                  type="button"
-                  onClick={() => advanceGroupStatus("READY")}
-                  className="flex-1 h-8 px-3 rounded-lg bg-[#28634B] hover:bg-[#1E4D3A] text-[#FFFCF7] text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Ready All</span>
-                </button>
-              )}
+                {canUpdateStatus && isPreparing && (
+                  <button
+                    type="button"
+                    onClick={() => advanceGroupStatus("READY")}
+                    className="flex-1 h-9 px-4 rounded-sm bg-[#292320] hover:bg-[#3F3733] text-[#FFFCF7] text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Mark All Ready
+                  </button>
+                )}
 
-              {canUpdateStatus && isReady && (
-                <button
-                  type="button"
-                  onClick={() => advanceGroupStatus("SERVED")}
-                  className="flex-1 h-8 px-3 rounded-lg bg-[#315F85] hover:bg-[#264B6A] text-[#FFFCF7] text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
-                >
-                  <Check className="h-3.5 w-3.5" />
-                  <span>Serve All</span>
-                </button>
-              )}
+                {canUpdateStatus && isReady && (
+                  <button
+                    type="button"
+                    onClick={() => advanceGroupStatus("SERVED")}
+                    className="flex-1 h-9 px-4 rounded-sm border border-[#292320] bg-[#FFFCF7] hover:bg-[#292320] hover:text-[#FFFCF7] text-[#292320] text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Serve All
+                  </button>
+                )}
 
-              {canUpdateStatus && isServed && (
-                <button
-                  type="button"
-                  onClick={() => advanceGroupStatus("READY")}
-                  className="flex-1 h-8 px-3 rounded-lg border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#EEE7DD] text-[#292320] text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Recall to Ready</span>
-                </button>
-              )}
-            </div>
+                {canUpdateStatus && isServed && (
+                  <button
+                    type="button"
+                    onClick={() => advanceGroupStatus("READY")}
+                    className="flex-1 h-9 px-4 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] text-[#292320] text-xs font-medium transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Recall to Ready</span>
+                  </button>
+                )}
+              </div>
             )}
-          </div>
+          </article>
         );
       })}
     </div>

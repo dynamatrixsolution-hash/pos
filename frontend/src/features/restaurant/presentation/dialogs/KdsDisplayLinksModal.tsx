@@ -85,6 +85,15 @@ export const KdsDisplayLinksModal: React.FC<{
     }
   }, [open, loadLinks]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const buildUrl = (token: string) =>
@@ -179,39 +188,42 @@ export const KdsDisplayLinksModal: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#292320]/45 p-3"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#292320]/40 p-5"
       role="dialog"
       aria-modal="true"
       aria-label="Kitchen Display Links"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-lg border border-[#D8CEC1] bg-[#FFFCF7] text-[#292320] overflow-hidden">
+      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] text-[#292320] overflow-hidden">
         {/* Header */}
-        <div className="px-4 py-3 border-b border-[#D8CEC1] bg-[#F7F3EC] flex items-center justify-between gap-2">
+        <div className="px-5 py-4 border-b border-[#EAE2D6] flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-bold text-[#292320]">Kitchen Display Links</h2>
-            <p className="text-xs text-[#71675E]">
-              Generate standalone links for kitchen tablets and TVs without staff dashboard login.
+            <h2 className="text-sm font-semibold text-[#292320]">Kitchen Display Links</h2>
+            <p className="text-xs text-[#71675E] mt-0.5">
+              Generate standalone links for kitchen tablets and screens without staff login.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="h-7 w-7 rounded-md border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#EEE7DD] text-[#71675E] flex items-center justify-center cursor-pointer"
+            className="h-8 w-8 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] text-[#71675E] flex items-center justify-center cursor-pointer shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="p-4 overflow-y-auto space-y-4">
+        <div className="p-5 overflow-y-auto space-y-5">
           {/* Create Form */}
           <form
             onSubmit={handleCreate}
-            className="rounded-md border border-[#D8CEC1] bg-[#F7F3EC] p-3 space-y-3"
+            className="rounded-sm border border-[#D8CEC1] bg-[#FAF6F0] p-5 space-y-4"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#71675E] mb-1">
+                <label className="block text-xs font-medium text-[#71675E] mb-1.5">
                   Display Name
                 </label>
                 <input
@@ -220,18 +232,18 @@ export const KdsDisplayLinksModal: React.FC<{
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder="e.g. Hot Kitchen TV"
                   maxLength={80}
-                  className="w-full h-8 px-2.5 rounded-md border border-[#D8CEC1] bg-[#FFFCF7] text-xs text-[#292320] focus:border-[#6B2837] focus:outline-none"
+                  className="w-full h-9 px-3 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] text-xs text-[#292320] focus:border-[#6B2837] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#71675E] mb-1">
+                <label className="block text-xs font-medium text-[#71675E] mb-1.5">
                   Station Scope
                 </label>
                 <select
                   value={stationId}
                   onChange={(e) => setStationId(e.target.value)}
-                  className="w-full h-8 px-2 rounded-md border border-[#D8CEC1] bg-[#FFFCF7] text-xs text-[#292320] focus:border-[#6B2837] focus:outline-none cursor-pointer"
+                  className="w-full h-9 px-2.5 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] text-xs text-[#292320] focus:border-[#6B2837] focus:outline-none cursor-pointer"
                 >
                   <option value="ALL">All Stations (Expo)</option>
                   {stations.map((s) => (
@@ -243,13 +255,13 @@ export const KdsDisplayLinksModal: React.FC<{
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#71675E] mb-1">
+                <label className="block text-xs font-medium text-[#71675E] mb-1.5">
                   Link Expiry
                 </label>
                 <select
                   value={expiryHours}
                   onChange={(e) => setExpiryHours(e.target.value)}
-                  className="w-full h-8 px-2 rounded-md border border-[#D8CEC1] bg-[#FFFCF7] text-xs text-[#292320] focus:border-[#6B2837] focus:outline-none cursor-pointer"
+                  className="w-full h-9 px-2.5 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] text-xs text-[#292320] focus:border-[#6B2837] focus:outline-none cursor-pointer"
                 >
                   <option value="NEVER">Never expires</option>
                   <option value="12">12 hours (shift)</option>
@@ -259,8 +271,8 @@ export const KdsDisplayLinksModal: React.FC<{
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="flex flex-wrap items-center gap-3 text-xs text-[#292320]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-4 text-xs text-[#292320]">
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -293,7 +305,7 @@ export const KdsDisplayLinksModal: React.FC<{
               <button
                 type="submit"
                 disabled={creating}
-                className="h-8 px-3 rounded-md bg-[#6B2837] hover:bg-[#541E2A] disabled:opacity-50 text-[#FFFCF7] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-4 rounded-sm bg-[#6B2837] hover:bg-[#541E2A] disabled:opacity-50 text-[#FFFCF7] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>{creating ? "Generating..." : "Generate Link"}</span>
@@ -302,15 +314,15 @@ export const KdsDisplayLinksModal: React.FC<{
           </form>
 
           {/* Existing Links */}
-          <div className="space-y-2">
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold text-[#71675E] uppercase tracking-wider">
-                Active &amp; Saved Displays ({links.length})
+                Saved Displays ({links.length})
               </h3>
               <button
                 type="button"
                 onClick={() => void loadLinks()}
-                className="text-xs text-[#71675E] hover:text-[#292320] inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs text-[#71675E] hover:text-[#292320] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
                 <span>Refresh</span>
@@ -318,150 +330,148 @@ export const KdsDisplayLinksModal: React.FC<{
             </div>
 
             {loading && links.length === 0 ? (
-              <div className="space-y-2">
-                <div className="h-16 rounded-md animate-pulse bg-[#EEE7DD]" />
-                <div className="h-16 rounded-md animate-pulse bg-[#EEE7DD]" />
+              <div className="space-y-3">
+                <div className="h-18 rounded-sm animate-pulse bg-[#EEE7DD]" />
+                <div className="h-18 rounded-sm animate-pulse bg-[#EEE7DD]" />
               </div>
             ) : links.length === 0 ? (
-              <div className="rounded-md border border-dashed border-[#D8CEC1] bg-[#F7F3EC] p-6 text-center text-xs text-[#71675E]">
+              <div className="rounded-sm border border-[#D8CEC1] bg-[#FAF6F0] p-6 text-center text-xs text-[#71675E]">
                 No kitchen display links yet. Generate one above to open KDS on a kitchen screen.
               </div>
             ) : (
-              links.map((link) => {
-                const isExpired = Boolean(link.expiresAt && new Date(link.expiresAt).getTime() <= Date.now());
-                const isLive = link.isActive && !link.revokedAt && !isExpired;
-                const isBusy = busyId === link.id;
-                const showQr = qrLinkId === link.id;
-                const url = buildUrl(link.token);
+              <div className="divide-y divide-[#EAE2D6] rounded-sm border border-[#D8CEC1] bg-[#FFFCF7]">
+                {links.map((link) => {
+                  const isExpired = Boolean(link.expiresAt && new Date(link.expiresAt).getTime() <= Date.now());
+                  const isLive = link.isActive && !link.revokedAt && !isExpired;
+                  const isBusy = busyId === link.id;
+                  const showQr = qrLinkId === link.id;
+                  const url = buildUrl(link.token);
 
-                return (
-                  <div
-                    key={link.id}
-                    className="rounded-md border border-[#D8CEC1] bg-[#FFFCF7] p-3 space-y-2.5"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-bold text-[#292320]">{link.label}</span>
-                          <span className="px-1.5 py-0.5 rounded border border-[#D8CEC1] bg-[#F7F3EC] text-[10px] font-semibold text-[#71675E]">
-                            {link.station ? link.station.name : "All Stations"}
-                          </span>
-                          <span
-                            className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold ${
-                              isLive
-                                ? "border-[#C3DED0] bg-[#EAF3EE] text-[#28634B]"
-                                : "border-[#E9B6B7] bg-[#FAEAEC] text-[#B33432]"
+                  return (
+                    <div key={link.id} className="p-4 space-y-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-2.5 flex-wrap">
+                            <span className="text-xs font-semibold text-[#292320]">{link.label}</span>
+                            <span className="text-[11px] text-[#71675E]">
+                              {link.station ? link.station.name : "All Stations"}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#71675E]">
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  isLive ? "bg-[#28634B]" : "bg-[#B33432]"
+                                }`}
+                              />
+                              {isExpired ? "Expired" : link.isActive ? "Active" : "Disabled"}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#71675E] tabular-nums">
+                            <span>Seen: {formatRelativeSeen(link.lastSeenAt)}</span>
+                            <span>&middot;</span>
+                            <span>
+                              {link.expiresAt
+                                ? `Expires ${new Date(link.expiresAt).toLocaleString()}`
+                                : "No expiry"}
+                            </span>
+                            <span>&middot;</span>
+                            <span>
+                              {[
+                                link.canUpdateStatus && "Bump",
+                                link.canCancelLine && "Cancel dish",
+                                link.canCancelOrder && "Cancel order",
+                              ]
+                                .filter(Boolean)
+                                .join(", ") || "View only"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => void handleCopy(link)}
+                            className="h-8 px-2.5 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] text-[#292320] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            {copiedId === link.id ? (
+                              <Check className="h-3.5 w-3.5 text-[#28634B]" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5 text-[#71675E]" />
+                            )}
+                            <span>{copiedId === link.id ? "Copied" : "Copy"}</span>
+                          </button>
+
+                          <a
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="h-8 px-2.5 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] text-[#292320] text-xs font-medium inline-flex items-center gap-1.5"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5 text-[#71675E]" />
+                            <span>Open</span>
+                          </a>
+
+                          <button
+                            type="button"
+                            onClick={() => setQrLinkId(showQr ? null : link.id)}
+                            title="Show QR code for kitchen tablet"
+                            className={`h-8 w-8 rounded-sm border flex items-center justify-center cursor-pointer ${
+                              showQr
+                                ? "border-[#292320] bg-[#292320] text-[#FFFCF7]"
+                                : "border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] text-[#71675E]"
                             }`}
                           >
-                            {isExpired ? "Expired" : link.isActive ? "Active" : "Disabled"}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#71675E] tabular-nums">
-                          <span>Seen: {formatRelativeSeen(link.lastSeenAt)}</span>
-                          <span>&middot;</span>
-                          <span>
-                            {link.expiresAt
-                              ? `Expires ${new Date(link.expiresAt).toLocaleString()}`
-                              : "No expiry"}
-                          </span>
-                          <span>&middot;</span>
-                          <span>
-                            {[
-                              link.canUpdateStatus && "Bump",
-                              link.canCancelLine && "Cancel dish",
-                              link.canCancelOrder && "Cancel order",
-                            ]
-                              .filter(Boolean)
-                              .join(", ") || "View only"}
-                          </span>
+                            <QrCode className="h-3.5 w-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleToggleActive(link)}
+                            title={link.isActive ? "Disable link" : "Enable link"}
+                            className="h-8 w-8 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] disabled:opacity-50 text-[#71675E] hover:text-[#292320] flex items-center justify-center cursor-pointer"
+                          >
+                            <Power className="h-3.5 w-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleRotate(link)}
+                            title="Rotate link token (invalidates old URL)"
+                            className="h-8 w-8 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] disabled:opacity-50 text-[#71675E] hover:text-[#292320] flex items-center justify-center cursor-pointer"
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleDelete(link)}
+                            title="Delete display link"
+                            className="h-8 w-8 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:border-[#B33432] hover:text-[#B33432] disabled:opacity-50 text-[#71675E] flex items-center justify-center cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1 flex-wrap">
-                        <button
-                          type="button"
-                          onClick={() => void handleCopy(link)}
-                          className="h-7 px-2 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] hover:bg-[#EEE7DD] text-[#292320] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          {copiedId === link.id ? (
-                            <Check className="h-3 w-3 text-[#28634B]" />
-                          ) : (
-                            <Copy className="h-3 w-3" />
-                          )}
-                          <span>{copiedId === link.id ? "Copied" : "Copy"}</span>
-                        </button>
-
-                        <a
-                          href={url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="h-7 px-2 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] hover:bg-[#EEE7DD] text-[#292320] text-[11px] font-semibold inline-flex items-center gap-1"
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                          <span>Open</span>
-                        </a>
-
-                        <button
-                          type="button"
-                          onClick={() => setQrLinkId(showQr ? null : link.id)}
-                          title="Show QR code for kitchen tablet"
-                          className={`h-7 w-7 rounded-md border flex items-center justify-center cursor-pointer ${
-                            showQr
-                              ? "border-[#6B2837] bg-[#6B2837] text-[#FFFCF7]"
-                              : "border-[#D8CEC1] bg-[#F7F3EC] hover:bg-[#EEE7DD] text-[#292320]"
-                          }`}
-                        >
-                          <QrCode className="h-3.5 w-3.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void handleToggleActive(link)}
-                          title={link.isActive ? "Disable link" : "Enable link"}
-                          className="h-7 w-7 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] hover:bg-[#EEE7DD] disabled:opacity-50 text-[#292320] flex items-center justify-center cursor-pointer"
-                        >
-                          <Power className="h-3.5 w-3.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void handleRotate(link)}
-                          title="Rotate link token (invalidates old URL)"
-                          className="h-7 w-7 rounded-md border border-[#D8CEC1] bg-[#F7F3EC] hover:bg-[#EEE7DD] disabled:opacity-50 text-[#292320] flex items-center justify-center cursor-pointer"
-                        >
-                          <RefreshCw className="h-3.5 w-3.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void handleDelete(link)}
-                          title="Delete display link"
-                          className="h-7 w-7 rounded-md border border-[#E9B6B7] bg-[#FAEAEC] hover:bg-[#F4D5D9] disabled:opacity-50 text-[#B33432] flex items-center justify-center cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                      {showQr && (
+                        <div className="pt-3 border-t border-[#EAE2D6] flex flex-col sm:flex-row items-center gap-4">
+                          <div className="p-2 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] shrink-0">
+                            <DeterministicQrMatrixSvg value={url} size={132} />
+                          </div>
+                          <div className="space-y-1 min-w-0">
+                            <p className="text-xs font-semibold text-[#292320]">
+                              Scan on Kitchen Tablet or Display
+                            </p>
+                            <p className="text-[11px] text-[#71675E] break-all font-mono">{url}</p>
+                          </div>
+                        </div>
+                      )}
                     </div>
-
-                    {showQr && (
-                      <div className="pt-2 border-t border-[#EEE7DD] flex flex-col sm:flex-row items-center gap-3">
-                        <div className="p-2 rounded-md border border-[#D8CEC1] bg-[#FFFCF7] shrink-0">
-                          <DeterministicQrMatrixSvg value={url} size={132} />
-                        </div>
-                        <div className="space-y-1 min-w-0">
-                          <p className="text-xs font-semibold text-[#292320]">
-                            Scan on Kitchen Tablet or Display
-                          </p>
-                          <p className="text-[11px] text-[#71675E] break-all font-mono">{url}</p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>
