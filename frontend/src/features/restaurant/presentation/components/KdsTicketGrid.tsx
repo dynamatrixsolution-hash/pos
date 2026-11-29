@@ -1,17 +1,24 @@
 "use client";
 
 import React, { useMemo } from "react";
-import {
-  Clock,
-  UtensilsCrossed,
-  RotateCcw,
-  X,
-} from "lucide-react";
+import { RotateCcw, X } from "lucide-react";
 import {
   useRestaurantKdsStore,
   KitchenTicketItem,
   TicketLineItem,
 } from "../../state/restaurant-kds.store";
+
+type KdsStatus = KitchenTicketItem["status"];
+type GroupLine = TicketLineItem & { stationName: string; ticketId: string };
+interface TicketGroup {
+  key: string;
+  isConsolidated: boolean;
+  primaryTicket: KitchenTicketItem;
+  tickets: KitchenTicketItem[];
+  allLines: GroupLine[];
+  status: KdsStatus;
+  createdAt: string;
+}
 
 function formatElapsedTime(isoDate: string, now: number) {
   if (!isoDate) return { display: "0s", isDelayed: false, isWarning: false };
@@ -33,30 +40,63 @@ function formatElapsedTime(isoDate: string, now: number) {
     display = `${totalSecs}s`;
   }
 
+  return { display, isDelayed: totalMins >= 15, isWarning: totalMins >= 8 && totalMins < 15 };
+}
+
+/** Strips internal routing tags like [DINE-IN] so chefs only see real notes & parcel tags. */
+function parseLineNote(raw?: string | null): { isParcel: boolean; cleanNote: string } {
+  if (!raw) return { isParcel: false, cleanNote: "" };
   return {
-    display,
-    isDelayed: totalMins >= 15,
-    isWarning: totalMins >= 8 && totalMins < 15,
+    isParcel: /\b(TAKEAWAY|PARCEL)\b/i.test(raw),
+    cleanNote: raw.replace(/\[(DINE-IN|TAKEAWAY|DELIVERY|PARCEL)\]/gi, "").trim(),
   };
 }
 
-/** Strips internal system routing tags like [DINE-IN] so chefs only see real notes & parcel tags. */
-function parseLineNote(raw?: string | null): { isParcel: boolean; cleanNote: string } {
-  if (!raw) return { isParcel: false, cleanNote: "" };
-  const isParcel = /\b(TAKEAWAY|PARCEL)\b/i.test(raw);
-  const cleanNote = raw
-    .replace(/\[(DINE-IN|TAKEAWAY|DELIVERY|PARCEL)\]/gi, "")
-    .trim();
-  return { isParcel, cleanNote };
+function getDestinationLabel(ticket: KitchenTicketItem): string {
+  const orderType = ticket.order?.orderType;
+  const tableName = ticket.order?.table?.tableNumber;
+  if (orderType === "DINE_IN") return tableName ? `Table ${tableName}` : "Counter";
+  if (orderType === "BAR_WALK_IN") return "Counter";
+  if (orderType === "TAKEAWAY") return "Takeaway";
+  return "Delivery";
 }
 
-const LINE_STATUS_META = {
-  QUEUED: { label: "New", dot: "bg-[#71675E]", text: "text-[#71675E]" },
-  PREPARING: { label: "Cooking", dot: "bg-[#946000]", text: "text-[#946000]" },
-  READY: { label: "Ready", dot: "bg-[#28634B]", text: "text-[#28634B]" },
-  SERVED: { label: "Served", dot: "bg-[#71675E]", text: "text-[#71675E]" },
-  CANCELLED: { label: "Cancelled", dot: "bg-[#B33432]", text: "text-[#B33432]" },
-} as const;
+function getShortRef(ticket: KitchenTicketItem): string {
+  const ref = ticket.order?.orderNumber || ticket.ticketNumber || ticket.id;
+  const parts = ref.split("-");
+  return `#${parts[parts.length - 1] || ref.slice(0, 6)}`;
+}
+
+/** Consolidated status for a round split across several stations. */
+function resolveGroupStatus(tickets: KitchenTicketItem[]): KdsStatus {
+  const statuses = tickets.map((t) => t.status);
+  if (statuses.every((s) => s === "SERVED")) return "SERVED";
+  if (statuses.every((s) => s === "READY" || s === "SERVED")) return "READY";
+  if (statuses.some((s) => s === "PREPARING" || s === "READY")) return "PREPARING";
+  return "QUEUED";
+}
+
+const LINE_STATUS: Record<KdsStatus, { label: string; dot: string }> = {
+  QUEUED: { label: "New", dot: "bg-[#D8CEC1]" },
+  PREPARING: { label: "Cooking", dot: "bg-[#946000]" },
+  READY: { label: "Ready", dot: "bg-[#28634B]" },
+  SERVED: { label: "Served", dot: "bg-[#D8CEC1]" },
+  CANCELLED: { label: "Cancelled", dot: "bg-[#B33432]" },
+};
+
+/** Next single-tap step for a dish line. */
+const LINE_NEXT: Partial<Record<KdsStatus, { status: "PREPARING" | "READY" | "SERVED"; label: string }>> = {
+  QUEUED: { status: "PREPARING", label: "Start" },
+  PREPARING: { status: "READY", label: "Ready" },
+  READY: { status: "SERVED", label: "Serve" },
+};
+
+/** Next bulk step for the whole ticket. */
+const GROUP_NEXT: Partial<Record<KdsStatus, { status: "PREPARING" | "READY" | "SERVED"; label: string }>> = {
+  QUEUED: { status: "PREPARING", label: "Start all" },
+  PREPARING: { status: "READY", label: "Mark all ready" },
+  READY: { status: "SERVED", label: "Serve all" },
+};
 
 export const KdsTicketGrid: React.FC = () => {
   const [now, setNow] = React.useState(() => Date.now());
@@ -69,339 +109,202 @@ export const KdsTicketGrid: React.FC = () => {
   const tickets = useRestaurantKdsStore((s) => s.tickets);
   const servedTickets = useRestaurantKdsStore((s) => s.servedTickets);
   const activeTab = useRestaurantKdsStore((s) => s.activeTab);
-
   const selectedStationId = useRestaurantKdsStore((s) => s.selectedStationId);
   const selectedFloorId = useRestaurantKdsStore((s) => s.selectedFloorId);
   const selectedOrderType = useRestaurantKdsStore((s) => s.selectedOrderType);
-
   const updateTicketStatus = useRestaurantKdsStore((s) => s.updateTicketStatus);
   const updateLineStatus = useRestaurantKdsStore((s) => s.updateLineStatus);
   const updatingLineIds = useRestaurantKdsStore((s) => s.updatingLineIds);
   const setCancellingTarget = useRestaurantKdsStore((s) => s.setCancellingTarget);
   const displayConfig = useRestaurantKdsStore((s) => s.displayConfig);
 
-  const canUpdateStatus = displayConfig ? displayConfig.canUpdateStatus : true;
-  const canCancelLine = displayConfig ? displayConfig.canCancelLine : true;
-  const canCancelOrder = displayConfig ? displayConfig.canCancelOrder : true;
+  const canUpdateStatus = displayConfig?.canUpdateStatus ?? true;
+  const canCancelLine = displayConfig?.canCancelLine ?? true;
+  const canCancelOrder = displayConfig?.canCancelOrder ?? true;
 
   const currentList = activeTab === "ACTIVE" ? tickets : servedTickets;
 
-  const filteredTickets = useMemo(() => {
-    return currentList.filter((t) => {
-      if (selectedStationId !== "ALL" && t.stationId !== selectedStationId) return false;
-      if (selectedFloorId !== "ALL" && t.order?.table?.floor?.id !== selectedFloorId) return false;
-      if (selectedOrderType !== "ALL" && t.order?.orderType !== selectedOrderType) return false;
-      return true;
-    });
-  }, [currentList, selectedStationId, selectedFloorId, selectedOrderType]);
+  const groupedRounds = useMemo<TicketGroup[]>(() => {
+    const filtered = currentList.filter(
+      (t) =>
+        (selectedStationId === "ALL" || t.stationId === selectedStationId) &&
+        (selectedFloorId === "ALL" || t.order?.table?.floor?.id === selectedFloorId) &&
+        (selectedOrderType === "ALL" || t.order?.orderType === selectedOrderType)
+    );
 
-  const groupedRounds = useMemo(() => {
-    if (selectedStationId !== "ALL") {
-      return filteredTickets.map((t) => ({
-        key: t.id,
-        isConsolidated: false,
-        primaryTicket: t,
-        tickets: [t],
-        allLines: (t.lines || []).map((l) => ({
-          ...l,
-          stationName: t.station?.name || "Kitchen",
-          ticketId: t.id,
-        })),
-        status: t.status,
-        createdAt: t.createdAt,
-      }));
-    }
-
-    const groupsMap = new Map<
-      string,
-      {
-        key: string;
-        isConsolidated: boolean;
-        primaryTicket: KitchenTicketItem;
-        tickets: KitchenTicketItem[];
-        allLines: Array<TicketLineItem & { stationName: string; ticketId: string }>;
-        status: "QUEUED" | "PREPARING" | "READY" | "SERVED" | "CANCELLED";
-        createdAt: string;
-      }
-    >();
-
-    for (const ticket of filteredTickets) {
-      const orderId = ticket.order?.id || ticket.order?.orderNumber || ticket.id;
-      const roundNum = ticket.round?.roundNumber || 1;
-      const groupKey = `${orderId}_R${roundNum}`;
-
-      const linesWithStation = (ticket.lines || []).map((l) => ({
+    const groups = new Map<string, TicketGroup>();
+    for (const ticket of filtered) {
+      // A single station view shows one card per ticket; "All stations" merges a round across stations.
+      const key =
+        selectedStationId !== "ALL"
+          ? ticket.id
+          : `${ticket.order?.id || ticket.order?.orderNumber || ticket.id}_R${ticket.round?.roundNumber || 1}`;
+      const lines = (ticket.lines || []).map((l) => ({
         ...l,
         stationName: ticket.station?.name || "Kitchen",
         ticketId: ticket.id,
       }));
 
-      const existing = groupsMap.get(groupKey);
+      const existing = groups.get(key);
       if (!existing) {
-        groupsMap.set(groupKey, {
-          key: groupKey,
+        groups.set(key, {
+          key,
           isConsolidated: false,
           primaryTicket: ticket,
           tickets: [ticket],
-          allLines: [...linesWithStation],
+          allLines: lines,
           status: ticket.status,
           createdAt: ticket.createdAt,
         });
       } else {
         existing.isConsolidated = true;
         existing.tickets.push(ticket);
-        existing.allLines.push(...linesWithStation);
+        existing.allLines.push(...lines);
         if (new Date(ticket.createdAt).getTime() < new Date(existing.createdAt).getTime()) {
           existing.createdAt = ticket.createdAt;
         }
+        existing.status = resolveGroupStatus(existing.tickets);
       }
     }
-
-    for (const group of groupsMap.values()) {
-      if (group.tickets.length > 1) {
-        const statuses = group.tickets.map((t) => t.status);
-        if (statuses.every((s) => s === "SERVED")) group.status = "SERVED";
-        else if (statuses.every((s) => s === "READY" || s === "SERVED")) group.status = "READY";
-        else if (statuses.some((s) => s === "PREPARING" || s === "READY")) group.status = "PREPARING";
-        else group.status = "QUEUED";
-      }
-    }
-
-    return Array.from(groupsMap.values());
-  }, [filteredTickets, selectedStationId]);
+    return Array.from(groups.values());
+  }, [currentList, selectedStationId, selectedFloorId, selectedOrderType]);
 
   if (groupedRounds.length === 0) {
     return (
-      <div className="py-16 px-5 text-center rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] space-y-2">
-        <UtensilsCrossed className="h-6 w-6 text-[#71675E]/50 mx-auto" />
-        <h3 className="text-sm font-semibold text-[#292320]">
-          {activeTab === "ACTIVE" ? "No Active Kitchen Orders" : "No Served Orders"}
-        </h3>
-        <p className="text-xs text-[#71675E]">
+      <div className="flex flex-1 flex-col items-center justify-center py-24 text-center">
+        <p className="text-sm font-medium text-[#292320]">
+          {activeTab === "ACTIVE" ? "No active orders" : "No served orders yet"}
+        </p>
+        <p className="mt-1 text-xs text-[#71675E]">
           {activeTab === "ACTIVE"
-            ? "New dine-in, takeaway, and delivery orders will appear here automatically."
-            : "Completed order rounds will appear here."}
+            ? "New orders will appear here automatically."
+            : "Completed rounds will be listed here."}
         </p>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5 items-start">
       {groupedRounds.map((group) => {
         const ticket = group.primaryTicket;
         const timeInfo = formatElapsedTime(group.createdAt, now);
-        const isQueued = group.status === "QUEUED";
-        const isPreparing = group.status === "PREPARING";
-        const isReady = group.status === "READY";
         const isServed = group.status === "SERVED";
+        const isLive = activeTab === "ACTIVE" && !isServed;
+        const destinationLabel = getDestinationLabel(ticket);
+        const activeLines = group.allLines.filter((l) => l.status !== "CANCELLED").length;
+        const stationLabel =
+          group.isConsolidated ? `${group.tickets.length} stations` : ticket.station?.name || "Kitchen";
+        const groupNext = GROUP_NEXT[group.status];
+        const showCancelOrder = canCancelOrder && activeTab === "ACTIVE" && Boolean(ticket.order?.id);
+        const showFooter = (canUpdateStatus && (groupNext || isServed)) || showCancelOrder;
 
-        const isDelayed = activeTab === "ACTIVE" && !isServed && timeInfo.isDelayed;
-        const isWarning = activeTab === "ACTIVE" && !isServed && timeInfo.isWarning;
+        const timerClass = !isLive
+          ? "text-[#71675E]"
+          : timeInfo.isDelayed
+          ? "text-[#B33432] font-semibold"
+          : timeInfo.isWarning
+          ? "text-[#946000] font-semibold"
+          : "text-[#71675E]";
 
-        const orderType = ticket.order?.orderType;
-        const tableName = ticket.order?.table?.tableNumber;
-        const destinationLabel =
-          orderType === "DINE_IN"
-            ? tableName
-              ? `Table ${tableName}`
-              : "Counter Dine-In"
-            : orderType === "BAR_WALK_IN"
-            ? "Counter Dine-In"
-            : orderType === "TAKEAWAY"
-            ? "Takeaway"
-            : "Delivery";
-
-        const shortTicketDisplay = (() => {
-          const ref = ticket.order?.orderNumber || ticket.ticketNumber || ticket.id;
-          const parts = ref.split("-");
-          return `#${parts[parts.length - 1] || ref.slice(0, 6)}`;
-        })();
-
-        const advanceGroupStatus = (newStatus: "PREPARING" | "READY" | "SERVED") => {
-          for (const t of group.tickets) {
-            void updateTicketStatus(t.id, newStatus);
-          }
+        const advanceGroup = (status: "PREPARING" | "READY" | "SERVED") => {
+          for (const t of group.tickets) void updateTicketStatus(t.id, status);
         };
-
-        const topAccent = isDelayed
-          ? "border-t-2 border-t-[#B33432]"
-          : isReady
-          ? "border-t-2 border-t-[#28634B]"
-          : isPreparing
-          ? "border-t-2 border-t-[#946000]"
-          : "";
-
-        const activeItemCount = group.allLines.filter((l) => l.status !== "CANCELLED").length;
 
         return (
           <article
             key={group.key}
-            className={`rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] flex flex-col justify-between ${topAccent}`}
+            className="flex flex-col rounded-md border border-[#E5DCCF] bg-[#FFFCF7]"
           >
-            {/* Ticket Header */}
-            <div className="px-5 py-4 border-b border-[#EAE2D6] flex items-start justify-between gap-3">
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2 min-w-0">
-                  <h3 className="text-sm font-bold text-[#292320] truncate">
-                    {destinationLabel}
-                  </h3>
-                  <span className="text-[11px] font-mono text-[#71675E] tabular-nums shrink-0">
-                    {shortTicketDisplay}
-                  </span>
-                  <span className="text-[10px] font-semibold text-[#71675E] border border-[#D8CEC1] px-1.5 py-0.5 rounded-sm shrink-0">
-                    R{ticket.round?.roundNumber || 1}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-[11px] text-[#71675E]">
-                  <span className="truncate">
-                    {group.isConsolidated && group.tickets.length > 1
-                      ? `${group.tickets.length} Stations`
-                      : ticket.station?.name || "Main Kitchen"}
-                  </span>
-                  <span>&middot;</span>
-                  <span className="tabular-nums shrink-0">
-                    {activeItemCount} {activeItemCount === 1 ? "item" : "items"}
-                  </span>
-                </div>
+            <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
+              <div className="min-w-0">
+                <h3 className="text-base font-semibold text-[#292320] truncate">{destinationLabel}</h3>
+                <p className="mt-0.5 text-xs text-[#71675E] tabular-nums truncate">
+                  {getShortRef(ticket)} · Round {ticket.round?.roundNumber || 1} · {stationLabel} ·{" "}
+                  {activeLines} {activeLines === 1 ? "item" : "items"}
+                </p>
               </div>
-
-              {isServed ? (
-                <span className="text-xs font-semibold text-[#28634B] shrink-0">
-                  Served
-                </span>
-              ) : (
-                <span
-                  className={`inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums shrink-0 ${
-                    isDelayed
-                      ? "text-[#B33432]"
-                      : isWarning
-                      ? "text-[#946000]"
-                      : "text-[#292320]"
-                  }`}
-                  title={`Ordered at ${new Date(group.createdAt).toLocaleTimeString()}`}
-                >
-                  <Clock className="h-3.5 w-3.5" />
-                  {timeInfo.display}
-                </span>
-              )}
+              <span
+                className={`text-sm tabular-nums shrink-0 ${timerClass}`}
+                title={`Ordered at ${new Date(group.createdAt).toLocaleTimeString()}`}
+              >
+                {isServed ? "Served" : timeInfo.display}
+              </span>
             </div>
 
-            {/* Dish Lines */}
-            <div className="divide-y divide-[#EAE2D6] flex-1">
+            <ul className="mx-5 border-t border-[#EFE8DE] divide-y divide-[#EFE8DE]">
               {group.allLines.map((line) => {
-                const status = (line.status || "QUEUED") as keyof typeof LINE_STATUS_META;
-                const statusMeta = LINE_STATUS_META[status] || LINE_STATUS_META.QUEUED;
-                const isLineQueued = status === "QUEUED";
-                const isLinePreparing = status === "PREPARING";
-                const isLineReady = status === "READY";
+                const status = (line.status || "QUEUED") as KdsStatus;
+                const meta = LINE_STATUS[status] || LINE_STATUS.QUEUED;
+                const isCancelled = status === "CANCELLED";
                 const isLineServed = status === "SERVED";
-                const isLineCancelled = status === "CANCELLED";
-                const isLineBusy = Boolean(updatingLineIds[line.id]);
+                const isBusy = Boolean(updatingLineIds[line.id]);
+                const next = LINE_NEXT[status];
                 const { isParcel, cleanNote } = parseLineNote(line.notes);
+                const details = [
+                  ...(line.modifiersSnapshot || []).map((m: any) => m.optionName || m.name).filter(Boolean),
+                  isParcel && ticket.order?.orderType === "DINE_IN" ? "Parcel" : null,
+                  group.isConsolidated ? line.stationName : null,
+                ].filter(Boolean);
+                const showActions = !isCancelled && !isServed;
 
                 return (
-                  <div
+                  <li
                     key={`${line.ticketId}_${line.id}`}
-                    className={`px-5 py-3.5 flex items-start justify-between gap-3 ${
-                      isLineCancelled ? "opacity-45" : ""
-                    }`}
+                    className={`flex items-start gap-3 py-3 ${isCancelled ? "opacity-50" : ""}`}
                   >
-                    {/* Left: Qty + Item Name + Subtle Meta */}
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-baseline gap-2 min-w-0">
-                        <span className="font-mono font-bold text-[#292320] text-xs tabular-nums shrink-0">
-                          {line.quantity}&times;
-                        </span>
-                        <span
-                          className={`text-xs font-semibold leading-snug ${
-                            isLineCancelled || isLineServed
-                              ? "line-through text-[#71675E]"
-                              : "text-[#292320]"
-                          }`}
-                        >
-                          {line.itemName}
-                        </span>
-                      </div>
+                    <span className="w-7 shrink-0 text-sm font-semibold text-[#292320] tabular-nums">
+                      {line.quantity}×
+                    </span>
 
-                      <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-[11px]">
-                        <span className={`inline-flex items-center gap-1.5 font-medium ${statusMeta.text}`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dot}`} />
-                          {statusMeta.label}
-                        </span>
-
-                        {isParcel && orderType === "DINE_IN" && (
-                          <span className="text-[#292320] font-medium">Parcel</span>
-                        )}
-
-                        {group.isConsolidated && group.tickets.length > 1 && (
-                          <span className="text-[#71675E]">{line.stationName}</span>
-                        )}
-
-                        {line.modifiersSnapshot?.map((mod: any, mIdx: number) => (
-                          <span key={mIdx} className="text-[#71675E]">
-                            + {mod.optionName || mod.name}
-                          </span>
-                        ))}
-                      </div>
-
-                      {cleanNote && (
-                        <p className="text-[11px] text-[#71675E] italic leading-snug">
-                          Note: {cleanNote}
-                        </p>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`text-sm font-medium leading-snug ${
+                          isCancelled || isLineServed ? "line-through text-[#71675E]" : "text-[#292320]"
+                        }`}
+                      >
+                        {line.itemName}
+                      </p>
+                      {details.length > 0 && (
+                        <p className="mt-0.5 text-xs text-[#71675E]">{details.join(" · ")}</p>
                       )}
+                      {cleanNote && (
+                        <p className="mt-1 text-xs font-medium text-[#946000]">{cleanNote}</p>
+                      )}
+                      <p className="mt-1 inline-flex items-center gap-1.5 text-[11px] text-[#71675E]">
+                        <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                        {meta.label}
+                      </p>
                     </div>
 
-                    {/* Right: Clean Single-Tap Controls */}
-                    {!isLineCancelled && !isServed && (canUpdateStatus || canCancelLine) && (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {canUpdateStatus && isLineQueued && (
+                    {showActions && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        {canUpdateStatus && next && (
                           <button
                             type="button"
-                            disabled={isLineBusy}
-                            onClick={() => void updateLineStatus(line.ticketId, line.id, "PREPARING")}
-                            className="h-8 px-2.5 rounded-sm bg-[#6B2837] hover:bg-[#541E2A] disabled:opacity-50 text-[#FFFCF7] text-xs font-medium cursor-pointer transition-colors"
+                            disabled={isBusy}
+                            onClick={() => void updateLineStatus(line.ticketId, line.id, next.status)}
+                            className="h-8 min-w-16 px-3 rounded-md bg-[#EEE7DD] hover:bg-[#E3D9CB] disabled:opacity-50 text-xs font-medium text-[#292320] transition-colors cursor-pointer"
                           >
-                            {isLineBusy ? "..." : "Start"}
-                          </button>
-                        )}
-                        {canUpdateStatus && isLinePreparing && (
-                          <button
-                            type="button"
-                            disabled={isLineBusy}
-                            onClick={() => void updateLineStatus(line.ticketId, line.id, "READY")}
-                            className="h-8 px-2.5 rounded-sm border border-[#292320] bg-[#292320] hover:bg-[#3F3733] disabled:opacity-50 text-[#FFFCF7] text-xs font-medium cursor-pointer transition-colors"
-                          >
-                            {isLineBusy ? "..." : "Ready"}
-                          </button>
-                        )}
-                        {canUpdateStatus && isLineReady && (
-                          <button
-                            type="button"
-                            disabled={isLineBusy}
-                            onClick={() => void updateLineStatus(line.ticketId, line.id, "SERVED")}
-                            className="h-8 px-2.5 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] disabled:opacity-50 text-[#292320] text-xs font-medium cursor-pointer transition-colors"
-                          >
-                            {isLineBusy ? "..." : "Serve"}
+                            {isBusy ? "…" : next.label}
                           </button>
                         )}
                         {canUpdateStatus && isLineServed && (
                           <button
                             type="button"
-                            disabled={isLineBusy}
+                            disabled={isBusy}
                             onClick={() => void updateLineStatus(line.ticketId, line.id, "READY")}
-                            className="h-8 px-2.5 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] disabled:opacity-50 text-[#71675E] text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
-                            title="Move item back to Ready"
+                            title="Move back to ready"
+                            aria-label={`Undo serve for ${line.itemName}`}
+                            className="h-8 w-8 rounded-md inline-flex items-center justify-center text-[#71675E] hover:bg-[#EEE7DD] hover:text-[#292320] disabled:opacity-50 transition-colors cursor-pointer"
                           >
-                            <RotateCcw className="h-3 w-3" />
-                            <span>Undo</span>
+                            <RotateCcw className="h-3.5 w-3.5" />
                           </button>
                         )}
-
                         {canCancelLine && !isLineServed && (
                           <button
                             type="button"
-                            disabled={isLineBusy}
+                            disabled={isBusy}
                             onClick={() =>
                               setCancellingTarget({
                                 kind: "LINE",
@@ -413,23 +316,40 @@ export const KdsTicketGrid: React.FC = () => {
                               })
                             }
                             aria-label={`Cancel ${line.itemName}`}
-                            title={`Cancel ${line.itemName}`}
-                            className="h-8 w-8 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:border-[#B33432] hover:text-[#B33432] disabled:opacity-50 text-[#71675E] flex items-center justify-center cursor-pointer transition-colors"
+                            title="Cancel item"
+                            className="h-8 w-8 rounded-md inline-flex items-center justify-center text-[#71675E] hover:bg-[#FAEAEC] hover:text-[#B33432] disabled:opacity-50 transition-colors cursor-pointer"
                           >
-                            <X className="h-3.5 w-3.5" />
+                            <X className="h-4 w-4" />
                           </button>
                         )}
                       </div>
                     )}
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
 
-            {/* Bottom Bulk Footer */}
-            {(canUpdateStatus || (canCancelOrder && activeTab === "ACTIVE" && ticket.order?.id)) && (
-              <div className="px-5 py-3.5 border-t border-[#EAE2D6] bg-[#FAF6F0] flex items-center justify-between gap-2.5 shrink-0">
-                {canCancelOrder && activeTab === "ACTIVE" && ticket.order?.id && (
+            {showFooter && (
+              <div className="mt-auto flex items-center gap-2 px-5 pt-3 pb-4 border-t border-[#EFE8DE]">
+                {canUpdateStatus && groupNext && (
+                  <button
+                    type="button"
+                    onClick={() => advanceGroup(groupNext.status)}
+                    className="flex-1 h-9 rounded-md bg-[#6B2837] hover:bg-[#541E2A] text-xs font-semibold text-[#FFFCF7] transition-colors cursor-pointer"
+                  >
+                    {groupNext.label}
+                  </button>
+                )}
+                {canUpdateStatus && isServed && (
+                  <button
+                    type="button"
+                    onClick={() => advanceGroup("READY")}
+                    className="flex-1 h-9 rounded-md bg-[#EEE7DD] hover:bg-[#E3D9CB] text-xs font-medium text-[#292320] transition-colors cursor-pointer"
+                  >
+                    Recall to ready
+                  </button>
+                )}
+                {showCancelOrder && (
                   <button
                     type="button"
                     onClick={() =>
@@ -440,52 +360,9 @@ export const KdsTicketGrid: React.FC = () => {
                         tableNumber: destinationLabel,
                       })
                     }
-                    className="h-9 px-3 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:border-[#B33432] hover:text-[#B33432] text-[#71675E] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-                    title="Cancel entire order from kitchen"
+                    className="h-9 px-3 rounded-md text-xs font-medium text-[#71675E] hover:bg-[#FAEAEC] hover:text-[#B33432] transition-colors cursor-pointer"
                   >
-                    <X className="h-3.5 w-3.5" />
-                    <span>Cancel</span>
-                  </button>
-                )}
-
-                {canUpdateStatus && isQueued && (
-                  <button
-                    type="button"
-                    onClick={() => advanceGroupStatus("PREPARING")}
-                    className="flex-1 h-9 px-4 rounded-sm bg-[#6B2837] hover:bg-[#541E2A] text-[#FFFCF7] text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    Start All
-                  </button>
-                )}
-
-                {canUpdateStatus && isPreparing && (
-                  <button
-                    type="button"
-                    onClick={() => advanceGroupStatus("READY")}
-                    className="flex-1 h-9 px-4 rounded-sm bg-[#292320] hover:bg-[#3F3733] text-[#FFFCF7] text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    Mark All Ready
-                  </button>
-                )}
-
-                {canUpdateStatus && isReady && (
-                  <button
-                    type="button"
-                    onClick={() => advanceGroupStatus("SERVED")}
-                    className="flex-1 h-9 px-4 rounded-sm border border-[#292320] bg-[#FFFCF7] hover:bg-[#292320] hover:text-[#FFFCF7] text-[#292320] text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    Serve All
-                  </button>
-                )}
-
-                {canUpdateStatus && isServed && (
-                  <button
-                    type="button"
-                    onClick={() => advanceGroupStatus("READY")}
-                    className="flex-1 h-9 px-4 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] text-[#292320] text-xs font-medium transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Recall to Ready</span>
+                    Cancel order
                   </button>
                 )}
               </div>

@@ -16,13 +16,11 @@ export const KdsCancelModal: React.FC = () => {
   const setCancellingTarget = useRestaurantKdsStore((s) => s.setCancellingTarget);
   const submitCancelTarget = useRestaurantKdsStore((s) => s.submitCancelTarget);
 
-  const [reason, setReason] = useState("Out of stock");
+  const [reason, setReason] = useState(QUICK_REASONS[0]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (cancellingTarget) {
-      setReason("Out of stock");
-    }
+    if (cancellingTarget) setReason(QUICK_REASONS[0]);
   }, [cancellingTarget]);
 
   useEffect(() => {
@@ -37,101 +35,102 @@ export const KdsCancelModal: React.FC = () => {
   if (!cancellingTarget) return null;
 
   const isLine = cancellingTarget.kind === "LINE";
+  const close = () => {
+    if (!isSubmitting) setCancellingTarget(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!reason.trim()) return;
     setIsSubmitting(true);
-    await submitCancelTarget(reason);
+    await submitCancelTarget(reason.trim());
     setIsSubmitting(false);
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#292320]/40 p-5 select-none"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#292320]/40 p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="kds-cancel-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !isSubmitting) setCancellingTarget(null);
-      }}
+      onClick={(e) => e.target === e.currentTarget && close()}
     >
-      <div className="w-full max-w-md rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] p-5 space-y-5">
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-md rounded-lg bg-[#FFFCF7] p-5"
+      >
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <h4 id="kds-cancel-title" className="text-sm font-semibold text-[#292320]">
+          <div className="min-w-0">
+            <h2 id="kds-cancel-title" className="text-base font-semibold text-[#292320]">
               {isLine
-                ? `Cancel ${cancellingTarget.quantity}x ${cancellingTarget.itemName}?`
-                : `Cancel Order (${cancellingTarget.tableNumber})?`}
-            </h4>
-            <p className="text-xs text-[#71675E] leading-relaxed">
+                ? `Cancel ${cancellingTarget.quantity}× ${cancellingTarget.itemName}?`
+                : `Cancel order for ${cancellingTarget.tableNumber}?`}
+            </h2>
+            <p className="mt-1 text-xs text-[#71675E] leading-relaxed">
               {isLine
-                ? `This item will be removed from ${cancellingTarget.tableNumber}. The waiter and guest will be notified immediately.`
-                : "All items in this order will be cancelled. The waiter and guest will be notified immediately."}
+                ? "The waiter and guest are notified immediately."
+                : "Every item in this order is cancelled. The waiter and guest are notified immediately."}
             </p>
           </div>
           <button
             type="button"
-            onClick={() => setCancellingTarget(null)}
+            onClick={close}
             disabled={isSubmitting}
-            aria-label="Close modal"
-            className="h-8 w-8 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] text-[#71675E] flex items-center justify-center cursor-pointer shrink-0"
+            aria-label="Close"
+            className="h-8 w-8 -mr-1.5 -mt-1 rounded-md inline-flex items-center justify-center text-[#71675E] hover:bg-[#EEE7DD] hover:text-[#292320] cursor-pointer shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <label htmlFor="kds-cancel-reason" className="block text-xs font-medium text-[#292320]">
-              Cancellation Reason
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {QUICK_REASONS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setReason(preset)}
-                  className={`h-8 px-2.5 rounded-sm text-xs font-medium border cursor-pointer transition-colors ${
-                    reason === preset
-                      ? "bg-[#292320] text-[#FFFCF7] border-[#292320]"
-                      : "bg-[#FFFCF7] text-[#292320] border-[#D8CEC1] hover:bg-[#F2ECE2]"
-                  }`}
-                >
-                  {preset}
-                </button>
-              ))}
-            </div>
-            <input
-              id="kds-cancel-reason"
-              type="text"
-              required
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Enter reason for waiter & guest..."
-              className="w-full h-9 px-3 rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] text-xs text-[#292320] focus:border-[#6B2837] focus:outline-none"
-            />
-          </div>
-
-          <div className="pt-4 border-t border-[#EAE2D6] flex items-center justify-end gap-2">
+        <label htmlFor="kds-cancel-reason" className="mt-5 block text-xs font-medium text-[#292320]">
+          Reason
+        </label>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {QUICK_REASONS.map((preset) => (
             <button
+              key={preset}
               type="button"
-              onClick={() => setCancellingTarget(null)}
-              disabled={isSubmitting}
-              className="h-9 px-4 text-xs font-medium rounded-sm border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#F2ECE2] text-[#292320] cursor-pointer transition-colors"
+              onClick={() => setReason(preset)}
+              aria-pressed={reason === preset}
+              className={`h-8 px-3 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                reason === preset
+                  ? "bg-[#292320] text-[#FFFCF7]"
+                  : "bg-[#EEE7DD] text-[#292320] hover:bg-[#E3D9CB]"
+              }`}
             >
-              Keep
+              {preset}
             </button>
+          ))}
+        </div>
+        <input
+          id="kds-cancel-reason"
+          type="text"
+          required
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Or type a reason"
+          className="mt-2 w-full h-9 px-3 rounded-md border border-[#E5DCCF] bg-[#FFFCF7] text-sm text-[#292320] focus:border-[#6B2837] focus:outline-none"
+        />
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="h-9 px-4 text-xs font-semibold rounded-sm bg-[#B33432] hover:bg-[#992826] text-[#FFFCF7] cursor-pointer transition-colors disabled:opacity-50"
-            >
-              {isSubmitting ? "Cancelling..." : isLine ? "Cancel Item" : "Cancel Order"}
-            </button>
-          </div>
-        </form>
-      </div>
+        <div className="mt-5 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={close}
+            disabled={isSubmitting}
+            className="h-9 px-4 rounded-md text-xs font-medium text-[#292320] hover:bg-[#EEE7DD] transition-colors cursor-pointer"
+          >
+            Keep
+          </button>
+          <button
+            type="submit"
+            disabled={isSubmitting || !reason.trim()}
+            className="h-9 px-4 rounded-md bg-[#B33432] hover:bg-[#992826] disabled:opacity-50 text-xs font-semibold text-[#FFFCF7] transition-colors cursor-pointer"
+          >
+            {isSubmitting ? "Cancelling…" : isLine ? "Cancel item" : "Cancel order"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 };
