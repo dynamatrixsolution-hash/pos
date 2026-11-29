@@ -187,23 +187,23 @@ export const KdsDisplayLinksModal: React.FC<{
   };
 
   const inputClass =
-    "w-full h-9 px-3 rounded-md border border-[#E5DCCF] bg-[#FFFCF7] text-sm text-[#292320] focus:border-[#6B2837] focus:outline-none";
+    "w-full h-9 px-3 rounded-[4px] border border-[var(--kds-border)] bg-[var(--kds-surface)] text-sm text-[var(--kds-text)] focus:border-[var(--kds-primary)] focus:outline-none";
   const iconButtonClass =
-    "h-8 w-8 rounded-md inline-flex items-center justify-center text-[#71675E] hover:bg-[#EEE7DD] hover:text-[#292320] disabled:opacity-50 transition-colors cursor-pointer";
+    "h-8 w-8 rounded-[4px] inline-flex items-center justify-center text-[var(--kds-muted)] hover:bg-[var(--kds-track)] hover:text-[var(--kds-text)] disabled:opacity-50 transition-colors cursor-pointer";
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#292320]/40 p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="kds-links-title"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-lg bg-[#FFFCF7] text-[#292320] overflow-hidden">
+      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-[6px] border border-[var(--kds-border)] bg-[var(--kds-surface)] text-[var(--kds-text)] overflow-hidden">
         <div className="flex items-start justify-between gap-3 px-5 pt-5">
           <div>
-            <h2 id="kds-links-title" className="text-base font-semibold">Kitchen display links</h2>
-            <p className="mt-0.5 text-xs text-[#71675E]">
+            <h2 id="kds-links-title" className="text-base font-semibold">Kitchen Display Links</h2>
+            <p className="mt-0.5 text-xs text-[var(--kds-muted)]">
               Open the kitchen screen on any tablet or TV without a staff login.
             </p>
           </div>
@@ -216,7 +216,7 @@ export const KdsDisplayLinksModal: React.FC<{
           <form onSubmit={handleCreate} className="mt-5 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="block">
-                <span className="block text-xs font-medium text-[#71675E] mb-1.5">Name</span>
+                <span className="block text-xs font-medium text-[var(--kds-muted)] mb-1.5">Name</span>
                 <input
                   type="text"
                   value={label}
@@ -227,7 +227,7 @@ export const KdsDisplayLinksModal: React.FC<{
                 />
               </label>
               <label className="block">
-                <span className="block text-xs font-medium text-[#71675E] mb-1.5">Station</span>
+                <span className="block text-xs font-medium text-[var(--kds-muted)] mb-1.5">Station</span>
                 <select value={stationId} onChange={(e) => setStationId(e.target.value)} className={`${inputClass} cursor-pointer`}>
                   <option value="ALL">All stations</option>
                   {stations.map((s) => (
@@ -238,7 +238,7 @@ export const KdsDisplayLinksModal: React.FC<{
                 </select>
               </label>
               <label className="block">
-                <span className="block text-xs font-medium text-[#71675E] mb-1.5">Expires</span>
+                <span className="block text-xs font-medium text-[var(--kds-muted)] mb-1.5">Expires</span>
                 <select value={expiryHours} onChange={(e) => setExpiryHours(e.target.value)} className={`${inputClass} cursor-pointer`}>
                   <option value="NEVER">Never</option>
                   <option value="12">After 12 hours</option>
@@ -249,7 +249,7 @@ export const KdsDisplayLinksModal: React.FC<{
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#292320]">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--kds-text)]">
                 {[
                   { checked: canUpdateStatus, set: setCanUpdateStatus, label: "Update dish status" },
                   { checked: canCancelLine, set: setCanCancelLine, label: "Cancel dishes" },
@@ -260,7 +260,7 @@ export const KdsDisplayLinksModal: React.FC<{
                       type="checkbox"
                       checked={opt.checked}
                       onChange={(e) => opt.set(e.target.checked)}
-                      className="h-3.5 w-3.5 accent-[#6B2837]"
+                      className="h-3.5 w-3.5 accent-[var(--kds-primary)]"
                     />
                     {opt.label}
                   </label>
@@ -269,16 +269,16 @@ export const KdsDisplayLinksModal: React.FC<{
               <button
                 type="submit"
                 disabled={creating}
-                className="h-9 px-4 rounded-md bg-[#6B2837] hover:bg-[#541E2A] disabled:opacity-50 text-xs font-semibold text-[#FFFCF7] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-9 px-4 rounded-[4px] bg-[var(--kds-primary)] hover:bg-[var(--kds-primary-hover)] disabled:opacity-50 text-xs font-semibold text-[#FFFCF7] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                {creating ? "Creating…" : "Create link"}
+                {creating ? "Creating…" : "Create Link"}
               </button>
             </div>
           </form>
 
-          <div className="mt-6 flex items-center justify-between border-b border-[#EFE8DE] pb-2">
-            <h3 className="text-xs font-medium text-[#71675E]">
+          <div className="mt-6 flex items-center justify-between border-b border-[var(--kds-divider)] pb-2">
+            <h3 className="text-xs font-medium text-[var(--kds-muted)]">
               Saved links <span className="tabular-nums">{links.length}</span>
             </h3>
             <button
@@ -293,15 +293,15 @@ export const KdsDisplayLinksModal: React.FC<{
 
           {loading && links.length === 0 ? (
             <div className="space-y-2 pt-3">
-              <div className="h-14 rounded-md animate-pulse bg-[#EEE7DD]" />
-              <div className="h-14 rounded-md animate-pulse bg-[#EEE7DD]" />
+              <div className="h-14 rounded-[4px] animate-pulse bg-[var(--kds-track)]" />
+              <div className="h-14 rounded-[4px] animate-pulse bg-[var(--kds-track)]" />
             </div>
           ) : links.length === 0 ? (
-            <p className="py-10 text-center text-xs text-[#71675E]">
+            <p className="py-10 text-center text-xs text-[var(--kds-muted)]">
               No links yet. Create one above for each kitchen screen.
             </p>
           ) : (
-            <ul className="divide-y divide-[#EFE8DE]">
+            <ul className="divide-y divide-[var(--kds-divider)]">
               {links.map((link) => {
                 const isExpired = Boolean(link.expiresAt && new Date(link.expiresAt).getTime() <= Date.now());
                 const isLive = link.isActive && !link.revokedAt && !isExpired;
@@ -324,13 +324,15 @@ export const KdsDisplayLinksModal: React.FC<{
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span
-                            className={`h-1.5 w-1.5 rounded-full shrink-0 ${isLive ? "bg-[#28634B]" : "bg-[#D8CEC1]"}`}
+                            className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                              isLive ? "bg-[var(--kds-ready)]" : "bg-[var(--kds-border)]"
+                            }`}
                             title={statusLabel}
                           />
-                          <span className="text-sm font-medium text-[#292320] truncate">{link.label}</span>
-                          {!isLive && <span className="text-[11px] text-[#71675E]">{statusLabel}</span>}
+                          <span className="text-sm font-medium text-[var(--kds-text)] truncate">{link.label}</span>
+                          {!isLive && <span className="text-[11px] text-[var(--kds-muted)]">{statusLabel}</span>}
                         </div>
-                        <p className="mt-0.5 pl-3.5 text-xs text-[#71675E] tabular-nums">
+                        <p className="mt-0.5 pl-3.5 text-xs text-[var(--kds-muted)] tabular-nums">
                           {link.station?.name || "All stations"} · {permissions} · {formatRelativeSeen(link.lastSeenAt)}
                           {link.expiresAt && !isExpired
                             ? ` · Expires ${new Date(link.expiresAt).toLocaleDateString()}`
@@ -342,9 +344,9 @@ export const KdsDisplayLinksModal: React.FC<{
                         <button
                           type="button"
                           onClick={() => void handleCopy(link)}
-                          className="h-8 px-2.5 rounded-md inline-flex items-center gap-1.5 text-xs font-medium text-[#292320] hover:bg-[#EEE7DD] transition-colors cursor-pointer"
+                          className="h-8 px-2.5 rounded-[4px] inline-flex items-center gap-1.5 text-xs font-medium text-[var(--kds-text)] hover:bg-[var(--kds-track)] transition-colors cursor-pointer"
                         >
-                          {copiedId === link.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5 text-[#71675E]" />}
+                          {copiedId === link.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5 text-[var(--kds-muted)]" />}
                           {copiedId === link.id ? "Copied" : "Copy"}
                         </button>
                         <a
@@ -363,7 +365,7 @@ export const KdsDisplayLinksModal: React.FC<{
                           aria-pressed={showQr}
                           aria-label="Show QR code"
                           title="QR code"
-                          className={`${iconButtonClass} ${showQr ? "bg-[#EEE7DD] text-[#292320]" : ""}`}
+                          className={`${iconButtonClass} ${showQr ? "bg-[var(--kds-track)] text-[var(--kds-text)]" : ""}`}
                         >
                           <QrCode className="h-3.5 w-3.5" />
                         </button>
@@ -393,7 +395,7 @@ export const KdsDisplayLinksModal: React.FC<{
                           onClick={() => void handleDelete(link)}
                           aria-label="Delete link"
                           title="Delete"
-                          className="h-8 w-8 rounded-md inline-flex items-center justify-center text-[#71675E] hover:bg-[#FAEAEC] hover:text-[#B33432] disabled:opacity-50 transition-colors cursor-pointer"
+                          className="h-8 w-8 rounded-[4px] inline-flex items-center justify-center text-[var(--kds-muted)] hover:bg-[var(--kds-danger-bg)] hover:text-[var(--kds-danger)] disabled:opacity-50 transition-colors cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -403,7 +405,7 @@ export const KdsDisplayLinksModal: React.FC<{
                     {showQr && (
                       <div className="mt-3 flex items-center gap-4 pl-3.5">
                         <DeterministicQrMatrixSvg value={url} size={120} background="#FFFFFF" />
-                        <p className="min-w-0 text-[11px] text-[#71675E] break-all font-mono">{url}</p>
+                        <p className="min-w-0 text-[11px] text-[var(--kds-muted)] break-all font-mono">{url}</p>
                       </div>
                     )}
                   </li>

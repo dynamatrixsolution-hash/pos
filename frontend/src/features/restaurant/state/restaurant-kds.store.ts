@@ -90,6 +90,7 @@ interface RestaurantKdsState {
   selectedFloorId: string;
   selectedOrderType: string;
   soundEnabled: boolean;
+  theme: "light" | "dark";
   activeTab: "ACTIVE" | "SERVED";
 
   // In-flight per-line updates
@@ -104,6 +105,8 @@ interface RestaurantKdsState {
   setSelectedFloorId: (id: string) => void;
   setSelectedOrderType: (type: string) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  initTheme: () => void;
+  toggleTheme: () => void;
   setActiveTab: (tab: "ACTIVE" | "SERVED") => void;
   setCancellingTarget: (target: KdsCancelTarget | null) => void;
 
@@ -137,6 +140,7 @@ export const useRestaurantKdsStore = create<RestaurantKdsState>((set, get) => ({
   selectedFloorId: "ALL",
   selectedOrderType: "ALL",
   soundEnabled: true,
+  theme: "light",
   activeTab: "ACTIVE",
   updatingLineIds: {},
 
@@ -169,6 +173,20 @@ export const useRestaurantKdsStore = create<RestaurantKdsState>((set, get) => ({
   setSelectedFloorId: (selectedFloorId) => set({ selectedFloorId }),
   setSelectedOrderType: (selectedOrderType) => set({ selectedOrderType }),
   setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
+  initTheme: () => {
+    if (typeof window === "undefined") return;
+    const saved = window.localStorage.getItem("restroinn_kds_theme");
+    if (saved === "dark" || saved === "light") {
+      set({ theme: saved });
+    }
+  },
+  toggleTheme: () => {
+    const next = get().theme === "light" ? "dark" : "light";
+    set({ theme: next });
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("restroinn_kds_theme", next);
+    }
+  },
   setActiveTab: (activeTab) => set({ activeTab }),
   setCancellingTarget: (cancellingTarget) => set({ cancellingTarget }),
 
