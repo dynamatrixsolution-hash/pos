@@ -1,10 +1,11 @@
 import { auth } from "@/auth";
 import { authConfig } from "@/auth.config";
 import { decode } from "next-auth/jwt";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { ROLE_GROUPS, normalizeRole } from "./rbac";
+import { verifyMobileToken } from "./mobile-jwt";
 
 // Ensure BigInt can be serialized to JSON across all API routes
 if (typeof BigInt !== "undefined" && !(BigInt.prototype as any).toJSON) {
@@ -70,6 +71,26 @@ export const VALID_SYSTEM_ROLES = [
 ];
 
 async function resolveSessionUser(): Promise<{ id?: string; businessId?: string; issuedAt?: number } | undefined> {
+  // 1. Mobile Bearer JWT (Flutter app)
+  try {
+    const headerStore = await headers();
+    const authHeader = headerStore.get("authorization");
+    if (authHeader?.startsWith("Bearer ")) {
+      const token = authHeader.slice(7).trim();
+      const payload = verifyMobileToken(token, "access");
+      if (payload) {
+        return {
+          id: payload.sub,
+          businessId: payload.businessId,
+          issuedAt: payload.iat * 1000,
+        };
+      }
+      return undefined;
+    }
+  } catch {
+    // Non-request context fallback
+  }
+
   const session = await auth();
   const sessionUser = session?.user as { id?: string; businessId?: string; issuedAt?: number } | undefined;
   if (sessionUser?.id && sessionUser.businessId) {
