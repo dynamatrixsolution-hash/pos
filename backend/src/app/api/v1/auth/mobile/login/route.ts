@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { safeErrorMessage, VALID_SYSTEM_ROLES } from "@/lib/api-helper";
 import { normalizeRole } from "@/lib/rbac";
 import { signMobileTokens } from "@/lib/mobile-jwt";
+import { verifyPasswordSecurely } from "@/lib/security";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Valid email is required"),
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
 
-    const validPassword = await bcrypt.compare(parsed.password, user.passwordHash);
+    const validPassword = await verifyPasswordSecurely(parsed.password, user.passwordHash);
     if (!validPassword) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }

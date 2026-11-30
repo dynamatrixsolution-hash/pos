@@ -1,15 +1,32 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionContext, authErrorResponse } from "@/lib/api-helper";
+import { pepperPassword } from "@/lib/security";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 
 const updateUserSchema = z.object({
-  name: z.string().min(2).optional(),
-  email: z.string().email().optional(),
-  role: z.enum(["SUPER_ADMIN", "OWNER", "MANAGER", "CASHIER", "ACCOUNTANT", "STOREKEEPER", "SALESPERSON", "DELIVERY"]).optional(),
+  name: z.string().trim().min(2).optional(),
+  email: z.string().trim().email().optional(),
+  role: z
+    .enum([
+      "SUPER_ADMIN",
+      "OWNER",
+      "MANAGER",
+      "FRONT_DESK",
+      "CASHIER",
+      "WAITER",
+      "KITCHEN",
+      "HOUSEKEEPING",
+      "ACCOUNTANT",
+      "STOREKEEPER",
+      "SALESPERSON",
+      "DELIVERY",
+    ])
+    .optional(),
   phone: z.string().optional().nullable(),
-  password: z.string().min(6).optional(),
+  password: z.string().min(6, "Password must be at least 6 characters").optional(),
+  isActive: z.boolean().optional(),
   branchId: z.string().uuid().optional().nullable(),
   allowedDeviceId: z.string().optional().nullable(),
   deviceName: z.string().optional().nullable(),
@@ -71,12 +88,13 @@ export async function PUT(request: Request, props: { params: Promise<{ id: strin
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Validation failed", details: result.error.format() },
+        { error: result.error.issues[0]?.message || "Validation failed", details: result.error.format() },
         { status: 400 }
       );
     }
 
-    const { name, email, role, phone, password, branchId, allowedDeviceId, deviceName } = result.data;
+    const { name, role, phone, password, isActive, branchId, allowedDeviceId, deviceName } = result.data;
+    const email = result.data.email?.trim().toLowerCase();
 
     // Verify user belongs to business
     const existing = await db.user.findFirst({
@@ -92,7 +110,7 @@ export async function PUT(request: Request, props: { params: Promise<{ id: strin
     }
 
     // Check email uniqueness if email is being updated
-    if (email && email !== existing.email) {
+    if (email && email !== existing.email.toLowerCase()) {
       const emailTaken = await db.user.findFirst({
         where: { email, deletedAt: null },
       });
@@ -106,14 +124,15 @@ export async function PUT(request: Request, props: { params: Promise<{ id: strin
     if (email !== undefined) updateData.email = email;
     if (role !== undefined) updateData.role = role;
     if (phone !== undefined) updateData.phone = phone;
+    if (isActive !== undefined) updateData.isActive = isActive;
     if (branchId !== undefined) updateData.branchId = branchId;
     if (allowedDeviceId !== undefined) updateData.allowedDeviceId = allowedDeviceId;
     if (deviceName !== undefined) updateData.deviceName = deviceName;
 
-    // Hash and update password if provided
+    // Hash and update password with pepper consistently (matches web & mobile login)
     if (password) {
       const salt = await bcrypt.genSalt(10);
-      updateData.passwordHash = await bcrypt.hash(password, salt);
+      updateData.passwordHash = await bcrypt.hash(pepperPassword(password), salt);
     }
 
     // Update user

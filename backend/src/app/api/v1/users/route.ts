@@ -107,7 +107,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const { name, email, password, role, branchId, phone } = result.data;
+    const { name, password, role, branchId, phone } = result.data;
+    const email = result.data.email.trim().toLowerCase();
 
     // Check if email is already taken
     const existing = await db.user.findUnique({ where: { email } });

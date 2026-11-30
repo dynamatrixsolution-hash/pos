@@ -2,16 +2,7 @@ import UsersClient from "./users-client";
 
 export default function UsersPage() {
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-card border border-border p-6 rounded-lg">
-        <div>
-          <h1 className="text-xl font-bold">Users & Roles</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Manage your employees, assign roles, and define branch access.
-          </p>
-        </div>
-      </div>
-
+    <div className="p-5 space-y-5 bg-[#F7F3EC] min-h-[calc(100vh-3.5rem)] text-[#292320]">
       <UsersClient />
     </div>
   );
