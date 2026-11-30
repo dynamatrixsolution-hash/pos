@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getSessionContext, authErrorResponse, roleErrorResponse } from "@/lib/api-helper";
+import { getSessionContext, authErrorResponse, requireRoles, ROLE_GROUPS } from "@/lib/api-helper";
 import { z } from "zod";
 
 const subcategorySchema = z.object({
@@ -58,9 +58,8 @@ export async function POST(request: Request) {
   const context = await getSessionContext();
   if (!context) return authErrorResponse();
 
-  if (context.role === "CASHIER") {
-    return roleErrorResponse();
-  }
+  const denied = requireRoles(context, ROLE_GROUPS.CATALOG_MANAGE);
+  if (denied) return denied;
 
   try {
     const body = await request.json();

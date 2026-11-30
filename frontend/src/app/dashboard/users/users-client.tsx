@@ -57,7 +57,6 @@ const userSchema = z.object({
   password: z.string().min(6, "Minimum 6 characters").optional().or(z.literal("")),
   phone: z.string().optional().nullable(),
   role: z.enum([
-    "SUPER_ADMIN",
     "OWNER",
     "MANAGER",
     "FRONT_DESK",
@@ -81,7 +80,7 @@ const inputClass =
 export default function UsersClient() {
   const { data: session } = useSession();
   const activeUserRole = String((session?.user as any)?.role || "CASHIER").toUpperCase();
-  const isOwnerOrAdmin = ["OWNER", "SUPER_ADMIN", "MANAGER", "ADMIN"].includes(activeUserRole);
+  const isOwnerOrAdmin = ["OWNER", "SUPER_ADMIN", "ADMIN"].includes(activeUserRole);
 
   const [users, setUsers] = useState<UserItem[]>([]);
   const [branches, setBranches] = useState<BranchItem[]>([]);

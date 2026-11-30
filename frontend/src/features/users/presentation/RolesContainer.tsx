@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Shield, Check, RotateCcw } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { toast } from "@/components/toast";
+import { DEFAULT_ROLE_MODULES } from "@/lib/rbac";
 
 type EditableRole =
   | "OWNER"
@@ -15,38 +16,79 @@ type EditableRole =
   | "HOUSEKEEPING"
   | "ACCOUNTANT";
 
-const ROLE_META: Record<EditableRole, { title: string; desc: string }> = {
+interface RoleMetaInfo {
+  title: string;
+  desc: string;
+  branchScope: string;
+  actionLevel: string;
+  mobileTabs: string;
+  landingRoute: string;
+}
+
+const ROLE_META: Record<EditableRole, RoleMetaInfo> = {
   OWNER: {
     title: "Business Owner",
-    desc: "Full administrative access across branches, billing, staff, support, and settings.",
+    desc: "Full administrative access across all branches, financials, staff, roles, billing, support, and settings.",
+    branchScope: "All Branches",
+    actionLevel: "Full Admin (CRUD)",
+    mobileTabs: "Overview, POS, Kitchen, Front Desk, Housekeeping",
+    landingRoute: "/dashboard",
   },
   MANAGER: {
     title: "Operations Manager",
-    desc: "Manage restaurant, hotel, inventory, purchases, shifts, and operational reports.",
+    desc: "Manage restaurant, hotel, inventory, purchases, shifts, reports, operational settings, and view branch staff.",
+    branchScope: "Assigned Branch",
+    actionLevel: "Operations & Reports",
+    mobileTabs: "Overview, POS, Kitchen, Front Desk, Housekeeping",
+    landingRoute: "/dashboard",
   },
   FRONT_DESK: {
     title: "Hotel Front Desk",
-    desc: "Manage room rack, reservations, guest check-in/out, folios, and service requests.",
+    desc: "Manage room rack, reservations, guest check-in/out, folios, QR portal, housekeeping, and own cash shift.",
+    branchScope: "Assigned Branch",
+    actionLevel: "Hotel Ops & Own Shift",
+    mobileTabs: "Front Desk, Housekeeping",
+    landingRoute: "/dashboard/hotel/rooms",
   },
   CASHIER: {
     title: "Billing Cashier",
-    desc: "POS billing, order settlement, cash register shifts, and receipts.",
+    desc: "POS billing, order settlement, own cash register shift, sales history, hotel folio payments, and view-only stock.",
+    branchScope: "Assigned Branch",
+    actionLevel: "Billing & Own Shift",
+    mobileTabs: "POS, Kitchen",
+    landingRoute: "/dashboard/restaurant/pos",
   },
   WAITER: {
     title: "Restaurant Waiter",
-    desc: "Table service, taking customer orders, sending KOT rounds, and checking KDS.",
+    desc: "Table service, taking customer orders, firing KOT rounds, checking KDS status, and customer lookup.",
+    branchScope: "Assigned Branch",
+    actionLevel: "Order Taking (No Cash Settle)",
+    mobileTabs: "Tables (POS), Kitchen",
+    landingRoute: "/dashboard/restaurant/tables",
   },
   KITCHEN: {
     title: "Kitchen Staff (Chef)",
-    desc: "Live Kitchen Display System (KDS), ticket prep status, and menu items.",
+    desc: "Live Kitchen Display System (KDS) prep queue, bumping ticket statuses, and viewing menu items.",
+    branchScope: "Assigned Branch",
+    actionLevel: "KDS Prep Queue Only",
+    mobileTabs: "Kitchen (KDS)",
+    landingRoute: "/dashboard/restaurant/kds",
   },
   HOUSEKEEPING: {
     title: "Housekeeping",
-    desc: "Room cleaning queue, room status turnover, and maintenance reporting.",
+    desc: "Room cleaning queue, room inspection turnover status, and maintenance issue reporting.",
+    branchScope: "Assigned Branch",
+    actionLevel: "Room Turnover & Maint.",
+    mobileTabs: "Rooms (Housekeeping)",
+    landingRoute: "/dashboard/hotel/housekeeping",
   },
   ACCOUNTANT: {
     title: "Accountant",
-    desc: "Financial reports, expenses, payments, shifts, and tax compliance.",
+    desc: "Financial & tax/VAT reports, expenses, payments, shifts audit, and read-only sales, purchases & stock value.",
+    branchScope: "Assigned Branch",
+    actionLevel: "Finance & Audit",
+    mobileTabs: "Overview (Read-Only)",
+    landingRoute: "/dashboard/reports/daily",
   },
 };
 
@@ -67,33 +109,6 @@ const MODULES = [
   { key: "reports", label: "Reports & Analytics" },
   { key: "settings", label: "Business Settings" },
 ];
-
-const DEFAULT_ROLE_MODULES: Record<EditableRole, string[]> = {
-  OWNER: MODULES.map((m) => m.key),
-  MANAGER: [
-    "dashboard",
-    "restaurant",
-    "pos",
-    "kds",
-    "shifts",
-    "hotel",
-    "housekeeping",
-    "products",
-    "customers",
-    "inventory",
-    "purchases",
-    "payments",
-    "expenses",
-    "reports",
-    "settings",
-  ],
-  FRONT_DESK: ["hotel", "housekeeping", "shifts", "customers"],
-  CASHIER: ["restaurant", "pos", "kds", "shifts", "hotel", "products", "customers", "inventory"],
-  WAITER: ["restaurant", "pos", "kds", "products", "customers"],
-  KITCHEN: ["kds", "products"],
-  HOUSEKEEPING: ["housekeeping"],
-  ACCOUNTANT: ["shifts", "payments", "expenses", "reports"],
-};
 
 export function RolesContainer() {
   const { data: session } = useSession();
@@ -246,6 +261,26 @@ export function RolesContainer() {
           )}
         </div>
 
+        {/* Role Scope & Operational Summary */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-[4px] border border-[#EEE7DD] bg-[#FAF6F0] px-3 py-2">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#71675E]">Branch Scope</div>
+            <div className="text-xs font-semibold text-[#292320] mt-0.5">{ROLE_META[selectedRole].branchScope}</div>
+          </div>
+          <div className="rounded-[4px] border border-[#EEE7DD] bg-[#FAF6F0] px-3 py-2">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#71675E]">Action Level</div>
+            <div className="text-xs font-semibold text-[#292320] mt-0.5">{ROLE_META[selectedRole].actionLevel}</div>
+          </div>
+          <div className="rounded-[4px] border border-[#EEE7DD] bg-[#FAF6F0] px-3 py-2">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#71675E]">Mobile App Tabs</div>
+            <div className="text-xs font-semibold text-[#292320] mt-0.5">{ROLE_META[selectedRole].mobileTabs}</div>
+          </div>
+          <div className="rounded-[4px] border border-[#EEE7DD] bg-[#FAF6F0] px-3 py-2">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#71675E]">Default Home</div>
+            <div className="text-xs font-semibold text-[#292320] mt-0.5 font-mono">{ROLE_META[selectedRole].landingRoute}</div>
+          </div>
+        </div>
+
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -285,6 +320,50 @@ export function RolesContainer() {
             })}
           </div>
         )}
+      </div>
+
+      {/* Side-by-Side Role Capability Summary */}
+      <div className="rounded-[6px] border border-[#D8CEC1] bg-[#FFFCF7] overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[#EEE7DD]">
+          <h2 className="text-sm font-bold text-[#292320]">Role Access Overview</h2>
+          <p className="text-xs text-[#71675E] mt-0.5">
+            Compare branch scope, operational authority, enabled modules, and mobile app screens across all staff roles.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr className="bg-[#FAF6F0] border-b border-[#D8CEC1] text-[#71675E] font-semibold uppercase tracking-wider text-[10px]">
+                <th className="py-2.5 px-5">Role</th>
+                <th className="py-2.5 px-4">Branch Scope</th>
+                <th className="py-2.5 px-4">Action Level</th>
+                <th className="py-2.5 px-4">Web Modules</th>
+                <th className="py-2.5 px-5">Mobile App</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#EEE7DD]">
+              {(Object.keys(ROLE_META) as EditableRole[]).map((role) => {
+                const meta = ROLE_META[role];
+                const mods = role === "OWNER" ? MODULES.map((m) => m.key) : roleModules[role] || DEFAULT_ROLE_MODULES[role] || [];
+                return (
+                  <tr
+                    key={role}
+                    onClick={() => setSelectedRole(role)}
+                    className={`cursor-pointer transition-colors ${
+                      selectedRole === role ? "bg-[#FAF2F4]" : "hover:bg-[#FAF6F0]"
+                    }`}
+                  >
+                    <td className="py-3 px-5 font-semibold text-[#292320] whitespace-nowrap">{meta.title}</td>
+                    <td className="py-3 px-4 text-[#292320] whitespace-nowrap">{meta.branchScope}</td>
+                    <td className="py-3 px-4 text-[#71675E] whitespace-nowrap">{meta.actionLevel}</td>
+                    <td className="py-3 px-4 text-[#292320] tabular-nums">{mods.length} / {MODULES.length}</td>
+                    <td className="py-3 px-5 text-[#71675E]">{meta.mobileTabs}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

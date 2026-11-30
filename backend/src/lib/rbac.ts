@@ -36,6 +36,16 @@ export const ROLE_GROUPS = {
   HOTEL_SERVICE_DESK: ["SUPER_ADMIN", "OWNER", "MANAGER", "FRONT_DESK", "CASHIER", "HOUSEKEEPING", "WAITER"],
   SHIFT_OPERATORS: ["SUPER_ADMIN", "OWNER", "MANAGER", "CASHIER", "FRONT_DESK"],
   PILOT_OPERATORS: ["SUPER_ADMIN", "OWNER", "MANAGER", "FRONT_DESK", "CASHIER", "WAITER"],
+  FINANCE_READ: ["SUPER_ADMIN", "OWNER", "MANAGER", "ACCOUNTANT"],
+  FINANCE_WRITE: ["SUPER_ADMIN", "OWNER", "MANAGER", "ACCOUNTANT"],
+  CATALOG_MANAGE: ["SUPER_ADMIN", "OWNER", "MANAGER"],
+  INVENTORY_READ: ["SUPER_ADMIN", "OWNER", "MANAGER", "CASHIER", "ACCOUNTANT", "STOREKEEPER"],
+  INVENTORY_MANAGE: ["SUPER_ADMIN", "OWNER", "MANAGER", "STOREKEEPER"],
+  PURCHASE_MANAGE: ["SUPER_ADMIN", "OWNER", "MANAGER"],
+  PURCHASE_READ: ["SUPER_ADMIN", "OWNER", "MANAGER", "ACCOUNTANT", "STOREKEEPER"],
+  SALES_READ: ["SUPER_ADMIN", "OWNER", "MANAGER", "CASHIER", "ACCOUNTANT", "SALESPERSON"],
+  CUSTOMER_READ: ["SUPER_ADMIN", "OWNER", "MANAGER", "FRONT_DESK", "CASHIER", "WAITER", "ACCOUNTANT", "SALESPERSON"],
+  CUSTOMER_WRITE: ["SUPER_ADMIN", "OWNER", "MANAGER", "FRONT_DESK", "CASHIER", "WAITER", "SALESPERSON"],
 } as const;
 
 export interface Permission {
@@ -77,15 +87,15 @@ export const rolePermissions: RolePermissions = {
     { resource: "shifts", actions: ["view"] },
   ],
   CASHIER: [
-    { resource: "pos", actions: ["create", "view"] }, // POS Billing
+    { resource: "pos", actions: ["create", "view"] }, // POS Billing & order settlement
     { resource: "restaurant", actions: ["create", "view", "update"] }, // Restaurant POS & Tables
-    { resource: "hotel", actions: ["create", "view", "update"] }, // Hotel Front Desk & Service Desk
+    { resource: "hotel", actions: ["create", "view", "update"] }, // Hotel Folio settlement & Service Desk
     { resource: "pilot", actions: ["create", "view"] }, // Pilot Rollout & Hardware Rehearsals
-    { resource: "inventory", actions: ["create", "view", "update", "delete"] }, // Full inventory access
-    { resource: "products", actions: ["create", "view"] }, // View and add products
+    { resource: "inventory", actions: ["view"] }, // View-only stock lookup (no destructive edits)
+    { resource: "products", actions: ["view"] }, // View menu & products
     { resource: "customers", actions: ["view", "create"] }, // View and register customers
     { resource: "sales", actions: ["view"] }, // View sales history
-    { resource: "shifts", actions: ["create", "view", "update"] },
+    { resource: "shifts", actions: ["create", "view", "update"] }, // Own cash register shift
   ],
   MANAGER: [
     // All services but limited to assigned warehouse

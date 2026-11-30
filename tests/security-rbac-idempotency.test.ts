@@ -27,6 +27,8 @@ vi.mock("@/lib/db", () => ({
 }));
 
 import { requireRoles, ROLE_GROUPS, normalizeRole } from "../backend/src/lib/api-helper";
+import { hasPermission } from "../backend/src/lib/rbac";
+import { canAccessRoute, canAccessRouteWithModules } from "../frontend/src/lib/rbac";
 import { safeErrorMessage } from "../backend/src/lib/security";
 import { runWithOptionalIdempotency } from "../backend/src/lib/commerce-transaction";
 
@@ -102,6 +104,54 @@ describe("Backend Security: RBAC, Error Sanitization & Optional Idempotency", ()
       expect(requireRoles({ role: "OWNER" }, ROLE_GROUPS.SUPER_ADMIN_ONLY)?.status).toBe(403);
       expect(requireRoles({ role: "ADMIN" }, ROLE_GROUPS.SUPER_ADMIN_ONLY)?.status).toBe(403);
       expect(requireRoles({ role: "SUPER_ADMIN" }, ROLE_GROUPS.SUPER_ADMIN_ONLY)).toBeNull();
+    });
+
+    it("enforces finance, catalog, purchase, and inventory role groups properly", () => {
+      // ACCOUNTANT can read/write finance and read purchases/inventory, but cannot manage catalog/purchases/users
+      expect(requireRoles({ role: "ACCOUNTANT" }, ROLE_GROUPS.FINANCE_READ)).toBeNull();
+      expect(requireRoles({ role: "ACCOUNTANT" }, ROLE_GROUPS.FINANCE_WRITE)).toBeNull();
+      expect(requireRoles({ role: "ACCOUNTANT" }, ROLE_GROUPS.PURCHASE_READ)).toBeNull();
+      expect(requireRoles({ role: "ACCOUNTANT" }, ROLE_GROUPS.INVENTORY_READ)).toBeNull();
+      expect(requireRoles({ role: "ACCOUNTANT" }, ROLE_GROUPS.CATALOG_MANAGE)?.status).toBe(403);
+      expect(requireRoles({ role: "ACCOUNTANT" }, ROLE_GROUPS.PURCHASE_MANAGE)?.status).toBe(403);
+      expect(requireRoles({ role: "ACCOUNTANT" }, ROLE_GROUPS.INVENTORY_MANAGE)?.status).toBe(403);
+      expect(requireRoles({ role: "ACCOUNTANT" }, ROLE_GROUPS.ADMIN_MANAGER)?.status).toBe(403);
+
+      // Floor staff (WAITER, KITCHEN, HOUSEKEEPING, FRONT_DESK, CASHIER) are blocked from catalog/purchase/finance mutations
+      for (const role of ["WAITER", "KITCHEN", "HOUSEKEEPING", "FRONT_DESK", "CASHIER"]) {
+        expect(requireRoles({ role }, ROLE_GROUPS.CATALOG_MANAGE)?.status).toBe(403);
+        expect(requireRoles({ role }, ROLE_GROUPS.PURCHASE_MANAGE)?.status).toBe(403);
+        expect(requireRoles({ role }, ROLE_GROUPS.FINANCE_WRITE)?.status).toBe(403);
+        expect(requireRoles({ role }, ROLE_GROUPS.INVENTORY_MANAGE)?.status).toBe(403);
+      }
+
+      // CASHIER has view-only inventory permission (no delete)
+      expect(hasPermission("CASHIER", "inventory", "view")).toBe(true);
+      expect(hasPermission("CASHIER", "inventory", "delete")).toBe(false);
+    });
+
+    it("enforces dynamic roleModules and blocks owner-only sub-routes for non-owners", () => {
+      // MANAGER can view exact /dashboard/users, but never /dashboard/users/roles or /dashboard/users/devices
+      expect(canAccessRoute("MANAGER", "/dashboard/users")).toBe(true);
+      expect(canAccessRoute("MANAGER", "/dashboard/users/roles")).toBe(false);
+      expect(canAccessRoute("MANAGER", "/dashboard/users/devices")).toBe(false);
+      expect(canAccessRoute("MANAGER", "/dashboard/settings")).toBe(true);
+
+      // Dynamic roleModules: granting reports to CASHIER enables /dashboard/reports/daily
+      expect(
+        canAccessRouteWithModules("CASHIER", "/dashboard/reports/daily", { CASHIER: ["pos", "reports"] })
+      ).toBe(true);
+      // Revoking inventory from CASHIER blocks /dashboard/inventory
+      expect(
+        canAccessRouteWithModules("CASHIER", "/dashboard/inventory", { CASHIER: ["pos", "shifts"] })
+      ).toBe(false);
+      // Owner-only routes can never be granted via roleModules
+      expect(
+        canAccessRouteWithModules("CASHIER", "/dashboard/users/roles", { CASHIER: ["settings", "dashboard"] })
+      ).toBe(false);
+      expect(
+        canAccessRouteWithModules("MANAGER", "/dashboard/subscriptions", { MANAGER: ["settings"] })
+      ).toBe(false);
     });
   });
 

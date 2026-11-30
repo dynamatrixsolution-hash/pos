@@ -4,6 +4,8 @@ import {
   getSessionContext,
   authErrorResponse,
   roleErrorResponse,
+  requireRoles,
+  ROLE_GROUPS,
   getBusinessLimits,
   getPaginationParams,
   paginationMeta,
@@ -18,7 +20,6 @@ const userSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
   role: z.enum([
-    "SUPER_ADMIN",
     "OWNER",
     "MANAGER",
     "FRONT_DESK",
@@ -39,6 +40,9 @@ export async function GET(request: Request) {
   const context = await getSessionContext();
   if (!context) return authErrorResponse();
 
+  const denied = requireRoles(context, ROLE_GROUPS.ADMIN_MANAGER);
+  if (denied) return denied;
+
   try {
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search") || "";
@@ -48,6 +52,11 @@ export async function GET(request: Request) {
       businessId: context.businessId,
       deletedAt: null,
     };
+
+    // Managers can only view staff within their own assigned branch
+    if (context.role.toUpperCase() === "MANAGER" && context.branchId) {
+      where.branchId = context.branchId;
+    }
 
     if (search) {
       where.OR = [
@@ -91,10 +100,9 @@ export async function POST(request: Request) {
   const context = await getSessionContext();
   if (!context) return authErrorResponse();
 
-  // Block Cashiers and staff from creating users
-  if (!["OWNER", "SUPER_ADMIN", "MANAGER"].includes(context.role.toUpperCase())) {
-    return roleErrorResponse();
-  }
+  // Only business owners (and super admins) can create staff accounts
+  const denied = requireRoles(context, ROLE_GROUPS.OWNER_ONLY);
+  if (denied) return denied;
 
   try {
     const body = await request.json();

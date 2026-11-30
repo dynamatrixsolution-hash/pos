@@ -2,7 +2,7 @@ import { checkBranch, resolveBranch, serializable } from "@/lib/commerce-transac
 import { CommerceError, requireStaff, money, reconcilePayment } from "@/lib/commerce-policy";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getSessionContext, authErrorResponse, roleErrorResponse, safeErrorMessage } from "@/lib/api-helper";
+import { getSessionContext, authErrorResponse, requireRoles, ROLE_GROUPS, safeErrorMessage } from "@/lib/api-helper";
 import { z } from "zod";
 
 const purchaseItemSchema = z.object({
@@ -129,10 +129,8 @@ export async function POST(request: Request) {
   const ipAddress = xForwardedFor ? xForwardedFor.split(",")[0].trim() : (headers.get("x-real-ip") || "127.0.0.1");
   const deviceInfo = headers.get("user-agent") || "Unknown Device";
 
-  // Block Cashiers from creating/modifying purchases
-  if (context.role === "CASHIER") {
-    return roleErrorResponse();
-  }
+  const denied = requireRoles(context, ROLE_GROUPS.PURCHASE_MANAGE);
+  if (denied) return denied;
 
   try {
     const body = await request.json();

@@ -9,6 +9,7 @@ import { clearCaches } from "@/lib/cache-utils";
 import { apiClient } from "@/core/api/api-client";
 import { useVisibilityPolling } from "@/hooks/use-visibility-polling";
 import { navigationConfig, NavItem, Role } from "@/lib/nav-config";
+import { canAccessRouteWithModules } from "@/lib/rbac";
 import { isFirebaseWebConfigured, registerWebPushToken, subscribeForegroundPush } from "@/lib/firebase-client";
 import { playNotificationChime, showBrowserNotification, vibrateMobile } from "@/lib/notification-alert";
 import { toast } from "@/components/toast";
@@ -216,7 +217,24 @@ export default function DashboardShellClient({
   const seenNotificationIdsRef = React.useRef<Set<string>>(
     new Set(initialNotifications.map((n: any) => n.id))
   );
-  const notificationsHydratedRef = React.useRef<boolean>(initialNotifications.length > 0);
+  // Always hydrate from the first /api/v1/notifications?limit=40 response before
+  // treating any unread item as "newly arrived" (prevents reload toast floods).
+  const notificationsHydratedRef = React.useRef<boolean>(false);
+  const recentToastKeysRef = React.useRef<Map<string, number>>(new Map());
+  const pushReadyRef = React.useRef<boolean>(false);
+
+  const isDuplicateToast = (key: string): boolean => {
+    const now = Date.now();
+    const prev = recentToastKeysRef.current.get(key);
+    if (prev && now - prev < 15_000) return true;
+    recentToastKeysRef.current.set(key, now);
+    if (recentToastKeysRef.current.size > 100) {
+      for (const [k, ts] of recentToastKeysRef.current) {
+        if (now - ts >= 15_000) recentToastKeysRef.current.delete(k);
+      }
+    }
+    return false;
+  };
 
   const fetchLiveNotifications = React.useCallback(async () => {
     try {
@@ -226,11 +244,15 @@ export default function DashboardShellClient({
       if (Array.isArray(data.notifications)) {
         const list = data.notifications as NotificationMeta[];
 
-        // Detect brand-new unread notifications arriving while user is online
+        // Detect brand-new unread notifications arriving AFTER initial hydration
         if (notificationsHydratedRef.current) {
-          const newlyArrived = list.filter(
-            (n) => !n.isRead && !seenNotificationIdsRef.current.has(n.id)
-          );
+          const newlyArrived = list.filter((n) => {
+            if (n.isRead) return false;
+            const dedupeKey = (n as any).dedupeKey as string | undefined;
+            if (seenNotificationIdsRef.current.has(n.id)) return false;
+            if (dedupeKey && seenNotificationIdsRef.current.has(dedupeKey)) return false;
+            return true;
+          });
           if (newlyArrived.length > 0) {
             const hasUrgent = newlyArrived.some(
               (n) => n.priority === "URGENT" || n.priority === "HIGH" || n.category === "ORDER" || n.category === "KITCHEN"
@@ -238,16 +260,21 @@ export default function DashboardShellClient({
             playNotificationChime(hasUrgent ? "order" : "info");
             vibrateMobile([100, 50, 100]);
 
-            // Flood-safe toast batching (handles 20+ simultaneous orders cleanly)
+            // Flood-safe toast batching (deduplicated against foreground FCM push)
             const toShow = newlyArrived.slice(0, 2);
             toShow.forEach((n) => {
               const text = `${n.title}: ${n.message}`;
-              if (n.priority === "URGENT" || n.priority === "HIGH") {
-                toast.warning(text, 6500);
-              } else {
-                toast.info(text, 5500);
+              const toastKey = (n as any).dedupeKey || `${n.title}|${n.message}`;
+              if (!isDuplicateToast(toastKey)) {
+                if (n.priority === "URGENT" || n.priority === "HIGH") {
+                  toast.warning(text, 6500);
+                } else {
+                  toast.info(text, 5500);
+                }
               }
-              if (document.visibilityState !== "visible") {
+              // Only show manual browser notification if FCM web push is NOT active
+              // (avoids duplicate OS notifications from Service Worker + polling)
+              if (!pushReadyRef.current && document.visibilityState !== "visible") {
                 showBrowserNotification(n.title, n.message, {
                   tag: (n as any).dedupeKey || n.id,
                   actionUrl: n.actionUrl,
@@ -263,7 +290,11 @@ export default function DashboardShellClient({
           }
         }
 
-        list.forEach((n) => seenNotificationIdsRef.current.add(n.id));
+        list.forEach((n) => {
+          seenNotificationIdsRef.current.add(n.id);
+          const dedupeKey = (n as any).dedupeKey as string | undefined;
+          if (dedupeKey) seenNotificationIdsRef.current.add(dedupeKey);
+        });
         notificationsHydratedRef.current = true;
         setNotifications(list);
         setUnreadAlertCount(
@@ -295,7 +326,10 @@ export default function DashboardShellClient({
     // Auto-register FCM push token if browser permission already granted
     if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
       registerWebPushToken().then((t) => {
-        if (t) setPushReady(true);
+        if (t) {
+          pushReadyRef.current = true;
+          setPushReady(true);
+        }
       });
     }
 
@@ -306,7 +340,10 @@ export default function DashboardShellClient({
         if (seenNotificationIdsRef.current.has(notifId)) return;
         seenNotificationIdsRef.current.add(notifId);
       }
-      toast.info(`${payload.title}: ${payload.body}`);
+      const toastKey = `${payload.title}|${payload.body}`;
+      if (!isDuplicateToast(toastKey)) {
+        toast.info(`${payload.title}: ${payload.body}`);
+      }
       fetchLiveNotifications();
     }).then((unsub) => {
       unsubscribe = unsub;
@@ -690,6 +727,15 @@ export default function DashboardShellClient({
   // Filter navigation by user role, active features and business type
   const effectiveRoleStr = user.role === "ADMIN" ? "OWNER" : user.role;
   const userRole = (effectiveRoleStr as Role) || "CASHIER";
+
+  // Enforce dynamic owner-configured roleModules on route navigation
+  React.useEffect(() => {
+    if (!pathname) return;
+    if (!canAccessRouteWithModules(userRole, pathname, roleModules)) {
+      router.replace("/dashboard/unauthorized");
+    }
+  }, [pathname, userRole, roleModules, router]);
+
   const allowedNavigation = React.useMemo(() => {
     const isOwner = userRole === "OWNER";
     const effectiveDomain = (subscription?.packageType || businessType || "RESTAURANT").toUpperCase();
@@ -716,9 +762,14 @@ export default function DashboardShellClient({
     const isAllowedByRole = (nav: NavItem) => {
       if (customModulesForRole) {
         if (nav.children && nav.children.length > 0) {
-          return nav.children.some((c) => c.moduleKey && customModulesForRole.has(c.moduleKey));
+          return nav.children.some((c) =>
+            c.moduleKey ? customModulesForRole.has(c.moduleKey) : c.roles.includes(userRole)
+          );
         }
-        return Boolean(nav.moduleKey && customModulesForRole.has(nav.moduleKey));
+        if (nav.moduleKey) {
+          return customModulesForRole.has(nav.moduleKey);
+        }
+        return nav.roles.includes(userRole);
       }
       return nav.roles.includes(userRole);
     };

@@ -7,69 +7,77 @@ const SYSTEM_ROLES = [
   {
     id: "role-owner",
     name: "OWNER",
-    description: "Full administrative access to business operations, financials, users, and store configuration.",
+    description: "Full administrative access across all branches, financials, staff, roles, billing, support, and settings.",
     permissions: ["*"],
     isSystem: true,
   },
   {
     id: "role-manager",
     name: "MANAGER",
-    description: "Store operations, staff oversight, price checks, inventory adjustments, and reports.",
+    description: "Branch operations oversight: restaurant, hotel, inventory, purchases, shifts, reports, and operational settings.",
     permissions: [
-      "sales:read", "sales:create", "sales:cancel",
-      "purchases:read", "purchases:create",
-      "inventory:read", "inventory:adjust",
-      "restaurant:all", "hotel:all",
-      "reports:read", "customers:all", "suppliers:all"
+      "dashboard:view", "restaurant:all", "pos:all", "kds:all",
+      "shifts:all", "hotel:all", "housekeeping:all", "products:manage",
+      "categories:manage", "inventory:manage", "purchases:manage",
+      "suppliers:manage", "customers:manage", "payments:manage",
+      "expenses:manage", "reports:view", "sales:view", "users:view", "settings:update",
+    ],
+    isSystem: true,
+  },
+  {
+    id: "role-front-desk",
+    name: "FRONT_DESK",
+    description: "Hotel reception: rooms, reservations, guest check-in/out, folios, QR portal, housekeeping coordination, and own shift.",
+    permissions: [
+      "hotel:all", "housekeeping:ops", "shifts:own",
+      "customers:manage", "payments:create", "pilot:view",
     ],
     isSystem: true,
   },
   {
     id: "role-cashier",
     name: "CASHIER",
-    description: "Front-desk POS point of sale, order creation, receipt printing, and payment collection.",
+    description: "POS billing, order settlement, receipt printing, cash register shifts, sales history, and optional folio collection.",
     permissions: [
-      "pos:access", "sales:create", "sales:read",
-      "customers:read", "customers:create",
-      "restaurant:orders", "payments:create"
+      "restaurant:ops", "pos:settle", "kds:view", "shifts:own",
+      "hotel:folios", "products:view", "customers:create", "inventory:view", "sales:view",
+    ],
+    isSystem: true,
+  },
+  {
+    id: "role-waiter",
+    name: "WAITER",
+    description: "Floor service: table status, taking customer orders, firing KOT rounds, checking KDS, and customer lookup.",
+    permissions: [
+      "restaurant:orders", "pos:order", "kds:view", "products:view", "customers:create",
+    ],
+    isSystem: true,
+  },
+  {
+    id: "role-kitchen",
+    name: "KITCHEN",
+    description: "Back-of-house Kitchen Display System (KDS) prep queue, ticket bumping, and menu lookup.",
+    permissions: [
+      "kds:ops", "products:view",
+    ],
+    isSystem: true,
+  },
+  {
+    id: "role-housekeeping",
+    name: "HOUSEKEEPING",
+    description: "Room cleaning queue, room turnover inspection status, and maintenance issue reporting.",
+    permissions: [
+      "housekeeping:ops", "hotel:rooms:view",
     ],
     isSystem: true,
   },
   {
     id: "role-accountant",
     name: "ACCOUNTANT",
-    description: "Financial books, double-entry ledger, daybook, tax/VAT reports, and expense vouchers.",
+    description: "Financial books, daily/tax/VAT/CBMS reports, expenses, payments, shifts audit, and sales/purchase review.",
     permissions: [
-      "reports:read", "ledger:read", "expenses:all",
-      "income:all", "compliance:read", "sales:read", "purchases:read"
-    ],
-    isSystem: true,
-  },
-  {
-    id: "role-storekeeper",
-    name: "STOREKEEPER",
-    description: "Warehouse stock management, stock transfers, batch tracking, and opening inventory.",
-    permissions: [
-      "inventory:read", "inventory:adjust", "inventory:transfer",
-      "purchases:read", "products:read"
-    ],
-    isSystem: true,
-  },
-  {
-    id: "role-salesperson",
-    name: "SALESPERSON",
-    description: "Direct customer interaction, sales quote generation, and product catalog browsing.",
-    permissions: [
-      "pos:access", "products:read", "customers:all", "sales:create"
-    ],
-    isSystem: true,
-  },
-  {
-    id: "role-delivery",
-    name: "DELIVERY",
-    description: "Dispatch tracking, customer delivery fulfillment, and order status updates.",
-    permissions: [
-      "delivery:read", "delivery:update", "restaurant:orders:read"
+      "reports:view", "expenses:manage", "payments:manage",
+      "shifts:view", "sales:view", "purchases:view", "inventory:view",
     ],
     isSystem: true,
   },

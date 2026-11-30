@@ -10,7 +10,6 @@ const updateUserSchema = z.object({
   email: z.string().trim().email().optional(),
   role: z
     .enum([
-      "SUPER_ADMIN",
       "OWNER",
       "MANAGER",
       "FRONT_DESK",

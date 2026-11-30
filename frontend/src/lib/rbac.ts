@@ -56,11 +56,11 @@ export const rolePermissions: RolePermissions = {
     { resource: "shifts", actions: ["view"] },
   ],
   CASHIER: [
-    { resource: "pos", actions: ["create", "view"] }, // POS Billing
+    { resource: "pos", actions: ["create", "view"] }, // POS Billing & settlement
     { resource: "restaurant", actions: ["create", "view", "update"] }, // Restaurant POS & Tables
-    { resource: "hotel", actions: ["create", "view", "update"] }, // Hotel Front Desk & Service Desk
-    { resource: "inventory", actions: ["create", "view", "update", "delete"] }, // Full inventory access
-    { resource: "products", actions: ["create", "view"] }, // View and add products
+    { resource: "hotel", actions: ["create", "view", "update"] }, // Hotel Folio settlement & Service Desk
+    { resource: "inventory", actions: ["view"] }, // View-only stock lookup
+    { resource: "products", actions: ["view"] }, // View menu & products
     { resource: "customers", actions: ["view", "create"] }, // View and register customers
     { resource: "sales", actions: ["view"] }, // View sales history
     { resource: "shifts", actions: ["create", "view", "update"] }, // Cash Register & Shifts
@@ -160,6 +160,7 @@ export const accessibleResources: Record<string, string[]> = {
     "/dashboard/purchases",
     "/dashboard/payments",
     "/dashboard/shifts",
+    "/dashboard/inventory",
     "/dashboard/profile",
   ],
   STOREKEEPER: [
@@ -213,6 +214,8 @@ export const accessibleResources: Record<string, string[]> = {
     "/dashboard/reports",
     "/dashboard/expenses",
     "/dashboard/sales",
+    "/dashboard/users",
+    "/dashboard/settings",
     "/dashboard/notifications",
     "/dashboard/profile",
   ],
@@ -293,7 +296,71 @@ export function hasPermission(role: Role | string, resource: string, action: str
 }
 
 /**
- * Check if a role can access a route
+ * Canonical module keys configured in /dashboard/users/roles and stored in business.settings.roleModules.
+ */
+export const MODULE_ROUTES: Record<string, string[]> = {
+  dashboard: ["/dashboard"],
+  restaurant: ["/dashboard/restaurant/tables", "/dashboard/restaurant/qr", "/dashboard/restaurant/menu"],
+  pos: ["/dashboard/pos", "/dashboard/restaurant/pos", "/dashboard/sales"],
+  kds: ["/dashboard/restaurant/kds"],
+  shifts: ["/dashboard/shifts"],
+  hotel: [
+    "/dashboard/hotel",
+    "/dashboard/hotel/rooms",
+    "/dashboard/hotel/reservations",
+    "/dashboard/hotel/stays",
+    "/dashboard/hotel/folios",
+    "/dashboard/hotel/qr-portal",
+    "/dashboard/hotel/pilot-ops",
+  ],
+  housekeeping: ["/dashboard/hotel/housekeeping", "/dashboard/hotel/rooms"],
+  products: ["/dashboard/products", "/dashboard/categories"],
+  customers: ["/dashboard/customers"],
+  inventory: ["/dashboard/inventory"],
+  purchases: ["/dashboard/purchases", "/dashboard/suppliers"],
+  payments: ["/dashboard/payments"],
+  expenses: ["/dashboard/expenses"],
+  reports: ["/dashboard/reports"],
+  settings: ["/dashboard/settings", "/dashboard/notifications"],
+};
+
+export const DEFAULT_ROLE_MODULES: Record<string, string[]> = {
+  OWNER: Object.keys(MODULE_ROUTES),
+  MANAGER: [
+    "dashboard",
+    "restaurant",
+    "pos",
+    "kds",
+    "shifts",
+    "hotel",
+    "housekeeping",
+    "products",
+    "customers",
+    "inventory",
+    "purchases",
+    "payments",
+    "expenses",
+    "reports",
+    "settings",
+  ],
+  FRONT_DESK: ["hotel", "housekeeping", "shifts", "customers"],
+  CASHIER: ["restaurant", "pos", "kds", "shifts", "hotel", "products", "customers", "inventory"],
+  WAITER: ["restaurant", "pos", "kds", "products", "customers"],
+  KITCHEN: ["kds", "products"],
+  HOUSEKEEPING: ["housekeeping"],
+  ACCOUNTANT: ["shifts", "payments", "expenses", "reports", "purchases", "inventory"],
+};
+
+function matchesRouteList(routes: string[], path: string, exactOnlyRoutes: Set<string>): boolean {
+  return routes.some((route) =>
+    exactOnlyRoutes.has(route)
+      ? path === route
+      : path === route || path.startsWith(route + "/")
+  );
+}
+
+/**
+ * Check if a role can access a route (static baseline used by edge proxy).
  */
 export function canAccessRoute(role: Role | string, path: string): boolean {
   if (path === "/dashboard/unauthorized" || path.startsWith("/dashboard/unauthorized/")) return true;
@@ -301,12 +368,72 @@ export function canAccessRoute(role: Role | string, path: string): boolean {
   const accessible = accessibleResources[effectiveRole];
   if (!accessible) return false;
 
-  // "/dashboard" must match strictly so it never acts as a wildcard over /dashboard/super-admin or /dashboard/settings
-  return accessible.some((route) =>
-    route === "/dashboard"
-      ? path === "/dashboard"
-      : path === route || path.startsWith(route + "/")
-  );
+  // "/dashboard" is always exact; for MANAGER "/dashboard/users" is exact (blocks /roles, /devices, /branches, /activity)
+  const exactOnly = new Set<string>(["/dashboard"]);
+  if (effectiveRole === "MANAGER") {
+    exactOnly.add("/dashboard/users");
+  }
+  return matchesRouteList(accessible, path, exactOnly);
+}
+
+/**
+ * Check if a role can access a route taking owner-configured business.settings.roleModules into account.
+ * Used by DashboardShellClient / server layout guard so custom module toggles actually enforce page access.
+ */
+export function canAccessRouteWithModules(
+  role: Role | string,
+  path: string,
+  roleModules?: Record<string, string[]> | null
+): boolean {
+  if (
+    path === "/dashboard/unauthorized" ||
+    path.startsWith("/dashboard/unauthorized/") ||
+    path === "/dashboard/profile" ||
+    path.startsWith("/dashboard/profile/")
+  ) {
+    return true;
+  }
+
+  const effectiveRole = (role === "ADMIN" ? "OWNER" : (role || "").toUpperCase()) as Role;
+  if (effectiveRole === "OWNER" || effectiveRole === "SUPER_ADMIN") {
+    return canAccessRoute(effectiveRole, path);
+  }
+
+  // Owner-only routes are never grantable via roleModules
+  if (
+    path.startsWith("/dashboard/super-admin") ||
+    path.startsWith("/dashboard/subscriptions") ||
+    path.startsWith("/dashboard/support") ||
+    path.startsWith("/dashboard/branches") ||
+    path.startsWith("/dashboard/users/")
+  ) {
+    return false;
+  }
+
+  // MANAGER read-only branch staff view on exact /dashboard/users
+  if (effectiveRole === "MANAGER" && path === "/dashboard/users") {
+    return true;
+  }
+
+  const customModules = roleModules && Array.isArray(roleModules[effectiveRole])
+    ? roleModules[effectiveRole]
+    : null;
+
+  if (!customModules) {
+    return canAccessRoute(effectiveRole, path);
+  }
+
+  const allowedRoutes: string[] = [];
+  for (const modKey of customModules) {
+    const routes = MODULE_ROUTES[modKey];
+    if (routes) allowedRoutes.push(...routes);
+  }
+  if (customModules.includes("restaurant") || customModules.includes("pos")) {
+    allowedRoutes.push("/dashboard/restaurant");
+  }
+
+  const exactOnly = new Set<string>(["/dashboard", "/dashboard/restaurant", "/dashboard/hotel"]);
+  return matchesRouteList(allowedRoutes, path, exactOnly);
 }
 
 /**
