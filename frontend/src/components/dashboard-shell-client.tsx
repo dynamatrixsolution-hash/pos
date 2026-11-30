@@ -184,6 +184,7 @@ export default function DashboardShellClient({
   initialNotifications,
   subscription,
   features,
+  roleModules,
 }: {
   children: React.ReactNode;
   user: UserMeta;
@@ -191,6 +192,7 @@ export default function DashboardShellClient({
   initialNotifications: any[];
   subscription?: SubscriptionMeta | null;
   features?: Record<string, boolean>;
+  roleModules?: Record<string, string[]> | null;
 }) {
   const pathname = usePathname();
   const { status, update } = useSession();
@@ -706,10 +708,25 @@ export default function DashboardShellClient({
       "Customers",
       "Reports",
     ];
+    const customModulesForRole =
+      !isOwner && userRole !== "SUPER_ADMIN" && roleModules && Array.isArray(roleModules[userRole])
+        ? new Set(roleModules[userRole])
+        : null;
+
+    const isAllowedByRole = (nav: NavItem) => {
+      if (customModulesForRole) {
+        if (nav.children && nav.children.length > 0) {
+          return nav.children.some((c) => c.moduleKey && customModulesForRole.has(c.moduleKey));
+        }
+        return Boolean(nav.moduleKey && customModulesForRole.has(nav.moduleKey));
+      }
+      return nav.roles.includes(userRole);
+    };
+
     return navigationConfig
       .filter((item) => {
-        // 1. Role check
-        if (!item.roles.includes(userRole)) return false;
+        // 1. Role / Owner-configured module permission check
+        if (!isAllowedByRole(item)) return false;
 
         // 2. Business Type / Package Domain checks
         if (isRestaurantOnly && item.title === "Hotel & Stays") return false;
@@ -746,8 +763,8 @@ export default function DashboardShellClient({
           return {
             ...item,
             children: item.children.filter((child) => {
-              // Check subitem roles and features
-              if (!child.roles.includes(userRole)) return false;
+              // Check subitem roles / custom owner permissions and features
+              if (!isAllowedByRole(child)) return false;
               if (isOwner && child.feature && coreFeatures.includes(child.feature)) {
                 return true;
               }
@@ -760,7 +777,7 @@ export default function DashboardShellClient({
         }
         return item;
       });
-  }, [userRole, features, businessType]);
+  }, [userRole, features, businessType, subscription?.packageType, roleModules]);
 
   const searchItems = React.useMemo(() => {
     const items: Array<{ name: string; href: string; parent?: string }> = [];

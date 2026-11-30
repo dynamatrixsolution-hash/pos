@@ -98,10 +98,91 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       roles: allRoles,
+      roleModules: settings.roleModules || null,
     });
   } catch (error: any) {
     console.error("GET /roles error:", error);
     return NextResponse.json({ error: "Failed to fetch roles" }, { status: 500 });
+  }
+}
+
+const updateRoleModulesSchema = z.object({
+  role: z.enum([
+    "MANAGER",
+    "FRONT_DESK",
+    "CASHIER",
+    "WAITER",
+    "KITCHEN",
+    "HOUSEKEEPING",
+    "ACCOUNTANT",
+    "STOREKEEPER",
+    "SALESPERSON",
+    "DELIVERY",
+  ]),
+  modules: z.array(z.string().min(1).max(40)).max(30),
+});
+
+export async function PUT(req: Request) {
+  try {
+    const session = await getSessionContext();
+    if (!session) return authErrorResponse();
+
+    if (!["SUPER_ADMIN", "OWNER"].includes(session.role.toUpperCase())) {
+      return NextResponse.json(
+        { error: "Only the business owner can modify worker role permissions" },
+        { status: 403 }
+      );
+    }
+
+    const body = await req.json();
+    const parsed = updateRoleModulesSchema.parse(body);
+
+    const business = await db.business.findUnique({
+      where: { id: session.businessId },
+      select: { settings: true },
+    });
+
+    const settings = (business?.settings as Record<string, any>) || {};
+    const currentRoleModules: Record<string, string[]> =
+      settings.roleModules && typeof settings.roleModules === "object"
+        ? { ...settings.roleModules }
+        : {};
+
+    currentRoleModules[parsed.role] = Array.from(new Set(parsed.modules));
+
+    await db.business.update({
+      where: { id: session.businessId },
+      data: {
+        settings: {
+          ...settings,
+          roleModules: currentRoleModules,
+        },
+      },
+    });
+
+    await db.auditLog.create({
+      data: {
+        businessId: session.businessId,
+        userId: session.userId,
+        action: "UPDATE",
+        module: "ROLE",
+        details: `Updated module permissions for role ${parsed.role}: ${currentRoleModules[parsed.role].join(", ") || "none"}`,
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      roleModules: currentRoleModules,
+    });
+  } catch (error: any) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: error.issues[0]?.message || "Validation failed" },
+        { status: 400 }
+      );
+    }
+    console.error("PUT /roles error:", error);
+    return NextResponse.json({ error: "Failed to update role permissions" }, { status: 500 });
   }
 }
 

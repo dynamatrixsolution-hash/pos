@@ -123,15 +123,17 @@ export const accessibleResources: Record<string, string[]> = {
     "/dashboard/restaurant",
     "/dashboard/restaurant/tables",
     "/dashboard/restaurant/pos",
+    "/dashboard/restaurant/kds",
     "/dashboard/restaurant/menu",
+    "/dashboard/products",
+    "/dashboard/customers",
     "/dashboard/profile",
-    "/dashboard/support",
   ],
   KITCHEN: [
     "/dashboard/restaurant/kds",
     "/dashboard/restaurant/menu",
+    "/dashboard/products",
     "/dashboard/profile",
-    "/dashboard/support",
   ],
   FRONT_DESK: [
     "/dashboard/hotel",
@@ -142,15 +144,14 @@ export const accessibleResources: Record<string, string[]> = {
     "/dashboard/hotel/housekeeping",
     "/dashboard/hotel/qr-portal",
     "/dashboard/hotel/pilot-ops",
+    "/dashboard/shifts",
     "/dashboard/customers",
     "/dashboard/profile",
-    "/dashboard/support",
   ],
   HOUSEKEEPING: [
     "/dashboard/hotel/housekeeping",
     "/dashboard/hotel/rooms",
     "/dashboard/profile",
-    "/dashboard/support",
   ],
   ACCOUNTANT: [
     "/dashboard/reports",
@@ -160,7 +161,6 @@ export const accessibleResources: Record<string, string[]> = {
     "/dashboard/payments",
     "/dashboard/shifts",
     "/dashboard/profile",
-    "/dashboard/support",
   ],
   STOREKEEPER: [
     "/dashboard/inventory",
@@ -169,7 +169,6 @@ export const accessibleResources: Record<string, string[]> = {
     "/dashboard/purchases",
     "/dashboard/suppliers",
     "/dashboard/profile",
-    "/dashboard/support",
   ],
   SALESPERSON: [
     "/dashboard/sales",
@@ -178,14 +177,12 @@ export const accessibleResources: Record<string, string[]> = {
     "/dashboard/customers",
     "/dashboard/products",
     "/dashboard/profile",
-    "/dashboard/support",
   ],
   DELIVERY: [
     "/dashboard/sales",
     "/dashboard/restaurant/tables",
     "/dashboard/customers",
     "/dashboard/profile",
-    "/dashboard/support",
   ],
   CASHIER: [
     "/dashboard/shifts",
@@ -198,7 +195,6 @@ export const accessibleResources: Record<string, string[]> = {
     "/dashboard/products",
     "/dashboard/sales",
     "/dashboard/profile",
-    "/dashboard/support",
   ],
   MANAGER: [
     "/dashboard",
@@ -219,7 +215,6 @@ export const accessibleResources: Record<string, string[]> = {
     "/dashboard/sales",
     "/dashboard/notifications",
     "/dashboard/profile",
-    "/dashboard/support",
   ],
   OWNER: [
     "/dashboard",

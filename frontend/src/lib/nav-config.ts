@@ -58,6 +58,7 @@ export interface NavItem {
   href?: string;
   icon: React.ElementType;
   roles: Role[];
+  moduleKey?: string;
   feature?: string;
   permission?: string;
   group?: string;
@@ -83,6 +84,7 @@ export const navigationConfig: NavItem[] = [
     href: "/dashboard",
     icon: LayoutDashboard,
     roles: ["SUPER_ADMIN", "OWNER", "MANAGER"],
+    moduleKey: "dashboard",
     group: "Operations",
   },
 
@@ -90,26 +92,30 @@ export const navigationConfig: NavItem[] = [
   {
     title: "Restaurant",
     icon: UtensilsCrossed,
-    roles: ["OWNER", "MANAGER", "CASHIER"],
+    roles: ["OWNER", "MANAGER", "CASHIER", "WAITER", "KITCHEN"],
+    moduleKey: "restaurant",
     group: "Operations",
     children: [
       {
         title: "Table Status",
         href: "/dashboard/restaurant/pos?view=tables",
         icon: Store,
-        roles: ["OWNER", "MANAGER", "CASHIER"],
+        roles: ["OWNER", "MANAGER", "CASHIER", "WAITER"],
+        moduleKey: "restaurant",
       },
       {
         title: "Restaurant POS",
         href: "/dashboard/restaurant/pos?view=menu",
         icon: ShoppingCart,
-        roles: ["OWNER", "MANAGER", "CASHIER"],
+        roles: ["OWNER", "MANAGER", "CASHIER", "WAITER"],
+        moduleKey: "pos",
       },
       {
         title: "Kitchen Display (KDS)",
         href: "/dashboard/restaurant/kds",
         icon: Terminal,
-        roles: ["OWNER", "MANAGER", "CASHIER"],
+        roles: ["OWNER", "MANAGER", "CASHIER", "WAITER", "KITCHEN"],
+        moduleKey: "kds",
       },
     ],
   },
@@ -119,69 +125,79 @@ export const navigationConfig: NavItem[] = [
     title: "Cash Registers & Shifts",
     href: "/dashboard/shifts",
     icon: DollarSign,
-    roles: ["OWNER", "MANAGER", "CASHIER"],
+    roles: ["OWNER", "MANAGER", "CASHIER", "FRONT_DESK", "ACCOUNTANT"],
+    moduleKey: "shifts",
     group: "Operations",
   },
 
-  // 3. Hotel & Stays - Available to Cashier, Manager, Owner (hidden when restaurant-only)
+  // 3. Hotel & Stays - Available to Front Desk, Housekeeping, Cashier, Manager, Owner
   {
     title: "Hotel & Stays",
     icon: BedDouble,
-    roles: ["OWNER", "MANAGER", "CASHIER"],
+    roles: ["OWNER", "MANAGER", "CASHIER", "FRONT_DESK", "HOUSEKEEPING"],
+    moduleKey: "hotel",
     group: "Operations",
     children: [
       {
         title: "Rooms & Floor Manager",
         href: "/dashboard/hotel/rooms",
         icon: BedDouble,
-        roles: ["OWNER", "MANAGER", "CASHIER"],
+        roles: ["OWNER", "MANAGER", "CASHIER", "FRONT_DESK"],
+        moduleKey: "hotel",
       },
       {
         title: "Reservations",
         href: "/dashboard/hotel/reservations",
         icon: Calendar,
-        roles: ["OWNER", "MANAGER", "CASHIER"],
+        roles: ["OWNER", "MANAGER", "CASHIER", "FRONT_DESK"],
+        moduleKey: "hotel",
       },
       {
         title: "In-House Stays",
         href: "/dashboard/hotel/stays",
         icon: KeyRound,
-        roles: ["OWNER", "MANAGER", "CASHIER"],
+        roles: ["OWNER", "MANAGER", "CASHIER", "FRONT_DESK"],
+        moduleKey: "hotel",
       },
       {
         title: "Guest Folios & Billing",
         href: "/dashboard/hotel/folios",
         icon: Receipt,
-        roles: ["OWNER", "MANAGER", "CASHIER"],
+        roles: ["OWNER", "MANAGER", "CASHIER", "FRONT_DESK"],
+        moduleKey: "hotel",
       },
       {
         title: "Housekeeping & Maintenance",
         href: "/dashboard/hotel/housekeeping",
         icon: ClipboardCheck,
-        roles: ["OWNER", "MANAGER", "CASHIER"],
+        roles: ["OWNER", "MANAGER", "CASHIER", "FRONT_DESK", "HOUSEKEEPING"],
+        moduleKey: "housekeeping",
       },
       {
         title: "Guest QR & Self-Order Stand",
         href: "/dashboard/hotel/qr-portal",
         icon: QrCode,
-        roles: ["OWNER", "MANAGER", "CASHIER"],
+        roles: ["OWNER", "MANAGER", "CASHIER", "FRONT_DESK"],
+        moduleKey: "hotel",
       },
       {
         title: "Pilot & Hardware Ops",
         href: "/dashboard/hotel/pilot-ops",
         icon: ShieldCheck,
-        roles: ["OWNER", "MANAGER", "CASHIER"],
+        roles: ["OWNER", "MANAGER", "CASHIER", "FRONT_DESK"],
+        moduleKey: "hotel",
         permission: "pos:Access",
       },
     ],
   },
 
-  // 4. Menu Management (formerly Products) - Cashier, Manager, Owner
+  // 4. Menu Management (formerly Products)
   {
     title: "Menu Management",
     href: "/dashboard/products",
     icon: BookOpen,
-    roles: ["OWNER", "MANAGER", "CASHIER"],
+    roles: ["OWNER", "MANAGER", "CASHIER", "WAITER", "KITCHEN"],
+    moduleKey: "products",
     feature: "Products",
     group: "Dining & Menu",
   },
@@ -191,7 +207,8 @@ export const navigationConfig: NavItem[] = [
     title: "Tables & Cabins",
     href: "/dashboard/restaurant/tables",
     icon: Store,
-    roles: ["OWNER", "MANAGER", "CASHIER"],
+    roles: ["OWNER", "MANAGER", "CASHIER", "WAITER"],
+    moduleKey: "restaurant",
     group: "Dining & Menu",
   },
 
@@ -201,6 +218,7 @@ export const navigationConfig: NavItem[] = [
     href: "/dashboard/restaurant/qr",
     icon: QrCode,
     roles: ["OWNER", "MANAGER", "CASHIER"],
+    moduleKey: "restaurant",
     group: "Dining & Menu",
   },
 
@@ -295,12 +313,13 @@ export const navigationConfig: NavItem[] = [
     ],
   },
 
-  // Customers - Cashier, Manager, Owner
+  // Customers - Waiter, Front Desk, Cashier, Manager, Owner
   {
     title: "Customers",
     href: "/dashboard/customers",
     icon: Users,
-    roles: ["OWNER", "MANAGER", "CASHIER"],
+    roles: ["OWNER", "MANAGER", "CASHIER", "WAITER", "FRONT_DESK"],
+    moduleKey: "customers",
     feature: "Customers",
     group: "Inventory & Finance",
   },
@@ -494,7 +513,7 @@ export const navigationConfig: NavItem[] = [
     title: "Support & Messages",
     href: "/dashboard/support",
     icon: HelpCircle,
-    roles: ["OWNER", "MANAGER", "CASHIER", "WAITER", "KITCHEN", "FRONT_DESK", "HOUSEKEEPING", "ACCOUNTANT"],
+    roles: ["OWNER"],
     group: "Administration",
   },
 

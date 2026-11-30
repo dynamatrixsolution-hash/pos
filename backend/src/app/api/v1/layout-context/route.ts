@@ -229,6 +229,7 @@ export async function GET() {
       initialNotifications,
       subscription,
       features: mergedFeatures,
+      roleModules: settings.roleModules || null,
     });
   } catch (error: any) {
     console.error("GET layout context error:", error);

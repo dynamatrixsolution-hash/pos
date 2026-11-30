@@ -1,174 +1,291 @@
 "use client";
 
-import React, { useState } from "react";
-import { Shield, Check, X, Users, Store, GitBranch, Package } from "lucide-react";
-import { rolePermissions, accessibleResources, Role } from "@/lib/rbac";
+import React, { useEffect, useState } from "react";
+import { Shield, Check, RotateCcw } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { toast } from "@/components/toast";
 
-const ROLE_DESCRIPTIONS: Record<Role, { title: string; desc: string }> = {
+type EditableRole =
+  | "OWNER"
+  | "MANAGER"
+  | "FRONT_DESK"
+  | "CASHIER"
+  | "WAITER"
+  | "KITCHEN"
+  | "HOUSEKEEPING"
+  | "ACCOUNTANT";
+
+const ROLE_META: Record<EditableRole, { title: string; desc: string }> = {
   OWNER: {
     title: "Business Owner",
-    desc: "Full administrative access. Can configure billing, manage all branches, invite and manage users, change settings, and perform all business transactions.",
+    desc: "Full administrative access across branches, billing, staff, support, and settings.",
   },
   MANAGER: {
-    title: "F&B / Operations Manager",
-    desc: "Manage floor tables, restaurant orders, room allocations, purchases, inventory, and branch-level reports.",
+    title: "Operations Manager",
+    desc: "Manage restaurant, hotel, inventory, purchases, shifts, and operational reports.",
   },
   FRONT_DESK: {
     title: "Hotel Front Desk",
-    desc: "Manage room reservations, guest check-in & check-out, room folios, guest requests, and room key cards.",
+    desc: "Manage room rack, reservations, guest check-in/out, folios, and service requests.",
   },
   CASHIER: {
     title: "Billing Cashier",
-    desc: "Create sales invoices, collect payments, and settle table dining and hotel checkouts.",
+    desc: "POS billing, order settlement, cash register shifts, and receipts.",
   },
   WAITER: {
-    title: "Restaurant Waiter / Steward",
-    desc: "Manage dining tables, enter customer food orders, send rounds to kitchen, and handle table service.",
+    title: "Restaurant Waiter",
+    desc: "Table service, taking customer orders, sending KOT rounds, and checking KDS.",
   },
   KITCHEN: {
-    title: "Chef / Kitchen Staff",
-    desc: "View live Kitchen Display System (KDS), manage ticket statuses (queued, preparing, ready), and view recipes.",
+    title: "Kitchen Staff (Chef)",
+    desc: "Live Kitchen Display System (KDS), ticket prep status, and menu items.",
   },
   HOUSEKEEPING: {
-    title: "Housekeeping Attendant",
-    desc: "Inspect rooms, manage cleaning tasks, toggle room cleanliness states (dirty/clean), and report maintenance issues.",
+    title: "Housekeeping",
+    desc: "Room cleaning queue, room status turnover, and maintenance reporting.",
   },
   ACCOUNTANT: {
-    title: "Auditor & Accountant",
-    desc: "View financial reports, audit logs, manage expense/income vouchers, and track CBMS tax compliance.",
-  },
-  SUPER_ADMIN: {
-    title: "Strategic Platform Admin",
-    desc: "Read-only access to multi-branch performance stats, branch profiles, and SaaS platform management.",
-  },
-  STOREKEEPER: {
-    title: "Storekeeper (Legacy)",
-    desc: "Manage raw inventory stocks and inward supplies.",
-  },
-  SALESPERSON: {
-    title: "Salesperson (Legacy)",
-    desc: "Handle customer queries and sales orders.",
-  },
-  DELIVERY: {
-    title: "Delivery Staff (Legacy)",
-    desc: "Handle takeaway deliveries and dispatch.",
+    title: "Accountant",
+    desc: "Financial reports, expenses, payments, shifts, and tax compliance.",
   },
 };
 
-const RESOURCES = [
+const MODULES = [
   { key: "dashboard", label: "Dashboard Overview" },
-  { key: "restaurant", label: "Restaurant & KDS" },
-  { key: "hotel", label: "Hotel & Reservations" },
-  { key: "pos", label: "POS Billing Desk" },
-  { key: "products", label: "Menu & Products Catalog" },
-  { key: "categories", label: "Categories & Units" },
-  { key: "purchases", label: "Inbound Purchases" },
+  { key: "restaurant", label: "Restaurant & Tables" },
+  { key: "pos", label: "POS Order & Billing" },
+  { key: "kds", label: "Kitchen Display (KDS)" },
+  { key: "shifts", label: "Cash Registers & Shifts" },
+  { key: "hotel", label: "Hotel Rooms & Folios" },
+  { key: "housekeeping", label: "Housekeeping & Maintenance" },
+  { key: "products", label: "Menu & Products" },
+  { key: "customers", label: "Guests & Customers" },
   { key: "inventory", label: "Inventory & Stock" },
-  { key: "customers", label: "Guest & Customer Profiles" },
-  { key: "suppliers", label: "Suppliers Records" },
-  { key: "payments", label: "Transactions & Payments" },
-  { key: "expenses", label: "Expenses Vouchers" },
-  { key: "reports", label: "Reports & Stats" },
-  { key: "branches", label: "Multi-branch Settings" },
-  { key: "users", label: "Employees & Roles" },
-  { key: "settings", label: "Business Configuration" },
+  { key: "purchases", label: "Purchases & Suppliers" },
+  { key: "payments", label: "Payments" },
+  { key: "expenses", label: "Expenses" },
+  { key: "reports", label: "Reports & Analytics" },
+  { key: "settings", label: "Business Settings" },
 ];
 
-export function RolesContainer() {
-  const [selectedRole, setSelectedRole] = useState<Role>("OWNER");
+const DEFAULT_ROLE_MODULES: Record<EditableRole, string[]> = {
+  OWNER: MODULES.map((m) => m.key),
+  MANAGER: [
+    "dashboard",
+    "restaurant",
+    "pos",
+    "kds",
+    "shifts",
+    "hotel",
+    "housekeeping",
+    "products",
+    "customers",
+    "inventory",
+    "purchases",
+    "payments",
+    "expenses",
+    "reports",
+    "settings",
+  ],
+  FRONT_DESK: ["hotel", "housekeeping", "shifts", "customers"],
+  CASHIER: ["restaurant", "pos", "kds", "shifts", "hotel", "products", "customers", "inventory"],
+  WAITER: ["restaurant", "pos", "kds", "products", "customers"],
+  KITCHEN: ["kds", "products"],
+  HOUSEKEEPING: ["housekeeping"],
+  ACCOUNTANT: ["shifts", "payments", "expenses", "reports"],
+};
 
-  const getPermissionsForRole = (role: Role) => {
-    return rolePermissions[role] || [];
+export function RolesContainer() {
+  const { data: session } = useSession();
+  const userRole = String((session?.user as any)?.role || "").toUpperCase();
+  const isOwner = ["OWNER", "SUPER_ADMIN", "ADMIN"].includes(userRole);
+
+  const [selectedRole, setSelectedRole] = useState<EditableRole>("WAITER");
+  const [roleModules, setRoleModules] = useState<Record<string, string[]>>(DEFAULT_ROLE_MODULES);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch("/api/v1/roles", { credentials: "include" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.roleModules && typeof data.roleModules === "object") {
+            setRoleModules((prev) => ({ ...prev, ...data.roleModules }));
+          }
+        }
+      } catch {
+        // Fallback to defaults
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  const activeModules = roleModules[selectedRole] || DEFAULT_ROLE_MODULES[selectedRole] || [];
+  const canEditSelected = isOwner && selectedRole !== "OWNER";
+
+  const toggleModule = (moduleKey: string) => {
+    if (!canEditSelected) return;
+    setRoleModules((prev) => {
+      const current = prev[selectedRole] || DEFAULT_ROLE_MODULES[selectedRole] || [];
+      const next = current.includes(moduleKey)
+        ? current.filter((m) => m !== moduleKey)
+        : [...current, moduleKey];
+      return { ...prev, [selectedRole]: next };
+    });
+  };
+
+  const handleSave = async () => {
+    if (!canEditSelected) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/v1/roles", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          role: selectedRole,
+          modules: activeModules,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed to save permissions");
+      toast.success(`Saved permissions for ${ROLE_META[selectedRole].title}`);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to save permissions");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleResetDefaults = () => {
+    if (!canEditSelected) return;
+    setRoleModules((prev) => ({
+      ...prev,
+      [selectedRole]: [...DEFAULT_ROLE_MODULES[selectedRole]],
+    }));
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto">
+    <div className="p-5 space-y-5 bg-[#F7F3EC] min-h-[calc(100vh-3.5rem)] text-[#292320]">
       {/* Header */}
-      <div className="border-b border-[#EEE7DD] pb-4">
+      <div className="rounded-[6px] border border-[#D8CEC1] bg-[#FFFCF7] p-5">
         <div className="flex items-center gap-2">
-          <Shield className="h-5 w-5 text-[#6B2837]" />
-          <h1 className="text-xl font-bold text-[#292320] tracking-tight">Roles & Access Control (RBAC)</h1>
+          <Shield className="h-4 w-4 text-[#6B2837]" />
+          <h1 className="text-lg font-bold text-[#292320]">Roles &amp; Access Control</h1>
         </div>
         <p className="text-xs text-[#71675E] mt-0.5">
-          Role-based security policies, authorization boundaries & module permissions matrix
+          Choose which workspace modules each staff role can access. Only the Business Owner can contact Support.
         </p>
       </div>
 
-      {/* Role Selection Cards */}
+      {/* Role Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {(Object.keys(ROLE_DESCRIPTIONS) as Role[]).map((r) => {
-          const isSelected = selectedRole === r;
-          const info = ROLE_DESCRIPTIONS[r];
+        {(Object.keys(ROLE_META) as EditableRole[]).map((role) => {
+          const isSelected = selectedRole === role;
+          const meta = ROLE_META[role];
+          const count = (roleModules[role] || DEFAULT_ROLE_MODULES[role]).length;
           return (
-            <div
-              key={r}
-              onClick={() => setSelectedRole(r)}
-              className={`p-4 rounded-lg border cursor-pointer transition-colors space-y-2 ${
+            <button
+              key={role}
+              type="button"
+              onClick={() => setSelectedRole(role)}
+              className={`text-left p-4 rounded-[6px] border transition-colors cursor-pointer space-y-1.5 ${
                 isSelected
-                  ? "bg-[#F9EFF1] border-[#E3C6CC] shadow-sm"
-                  : "bg-[#FFFCF7] border-[#EEE7DD] hover:border-[#6B2837]/30"
+                  ? "bg-[#FAF2F4] border-[#6B2837]"
+                  : "bg-[#FFFCF7] border-[#D8CEC1] hover:bg-[#FAF6F0]"
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className={`text-xs font-bold ${isSelected ? "text-[#6B2837]" : "text-[#292320]"}`}>
-                  {info.title}
-                </span>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                    isSelected
-                      ? "bg-[#6B2837] text-white border-[#6B2837]"
-                      : "bg-[#F7F3EC] text-[#71675E] border-[#EEE7DD]"
-                  }`}
-                >
-                  {r}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#292320]">{meta.title}</span>
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-[4px] border border-[#D8CEC1] bg-[#F7F3EC] text-[#71675E] tabular-nums">
+                  {count}
                 </span>
               </div>
-              <p className="text-[11px] text-[#71675E] leading-relaxed line-clamp-3">{info.desc}</p>
-            </div>
+              <p className="text-[11px] text-[#71675E] leading-relaxed line-clamp-2">{meta.desc}</p>
+            </button>
           );
         })}
       </div>
 
-      {/* Permissions Matrix */}
-      <div className="bg-[#FFFCF7] border border-[#EEE7DD] rounded-lg p-5 space-y-4">
-        <div className="flex items-center justify-between border-b border-[#EEE7DD] pb-3">
+      {/* Module Permissions Matrix */}
+      <div className="rounded-[6px] border border-[#D8CEC1] bg-[#FFFCF7] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EEE7DD]">
           <div>
-            <h3 className="text-sm font-bold text-[#292320]">
-              Authorized Modules for {ROLE_DESCRIPTIONS[selectedRole].title}
-            </h3>
+            <h2 className="text-sm font-bold text-[#292320]">
+              Module Access for {ROLE_META[selectedRole].title}
+            </h2>
             <p className="text-xs text-[#71675E]">
-              Modules this role can read, write or administer
+              {selectedRole === "OWNER"
+                ? "Business Owner always retains full access to all modules."
+                : "Toggle modules on or off, then save to update sidebar access for this role."}
             </p>
           </div>
-          <span className="text-xs font-semibold text-[#6B2837] font-mono">
-            {getPermissionsForRole(selectedRole).length} Permissions Active
-          </span>
+
+          {canEditSelected && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleResetDefaults}
+                className="h-8 px-3 rounded-[4px] border border-[#D8CEC1] bg-[#FFFCF7] hover:bg-[#EEE7DD] text-xs font-medium text-[#292320] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-[#71675E]" />
+                Reset Defaults
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSave}
+                className="h-8 px-4 rounded-[4px] bg-[#6B2837] hover:bg-[#541E2A] disabled:opacity-50 text-[#FFFCF7] text-xs font-semibold cursor-pointer"
+              >
+                {saving ? "Saving..." : "Save Permissions"}
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-          {RESOURCES.map((res) => {
-            const hasAccess = accessibleResources[selectedRole]?.includes(res.key);
-            return (
-              <div
-                key={res.key}
-                className={`p-3 rounded border text-xs flex items-center justify-between ${
-                  hasAccess
-                    ? "bg-[#EBF4F0] border-[#C3DED0] text-[#28634B]"
-                    : "bg-[#F7F3EC] border-[#EEE7DD] text-[#71675E]"
-                }`}
-              >
-                <span className="font-medium">{res.label}</span>
-                {hasAccess ? (
-                  <Check className="h-4 w-4 text-[#28634B] flex-shrink-0" />
-                ) : (
-                  <X className="h-4 w-4 text-[#71675E] opacity-50 flex-shrink-0" />
-                )}
-              </div>
-            );
-          })}
-        </div>
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="h-11 animate-pulse rounded-[4px] bg-[#EEE7DD]" />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {MODULES.map((mod) => {
+              const enabled = selectedRole === "OWNER" || activeModules.includes(mod.key);
+              return (
+                <button
+                  key={mod.key}
+                  type="button"
+                  disabled={!canEditSelected}
+                  onClick={() => toggleModule(mod.key)}
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-[4px] border text-left transition-colors ${
+                    canEditSelected ? "cursor-pointer" : "cursor-default"
+                  } ${
+                    enabled
+                      ? "border-[#6B2837]/40 bg-[#FAF2F4] text-[#292320]"
+                      : "border-[#D8CEC1] bg-[#F7F3EC] text-[#71675E]"
+                  }`}
+                >
+                  <span className="text-xs font-medium">{mod.label}</span>
+                  <span
+                    className={`h-4 w-4 rounded-[3px] flex items-center justify-center border ${
+                      enabled
+                        ? "bg-[#6B2837] border-[#6B2837] text-[#FFFCF7]"
+                        : "bg-[#FFFCF7] border-[#D8CEC1]"
+                    }`}
+                  >
+                    {enabled && <Check className="h-3 w-3" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
 }
-
