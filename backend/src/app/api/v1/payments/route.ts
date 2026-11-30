@@ -34,7 +34,8 @@ export async function GET(request: Request) {
   if (!context) return authErrorResponse();
 
   const { searchParams } = new URL(request.url);
-  const type = searchParams.get("type") || "RECEIVED";
+  const typeParam = searchParams.get("type");
+  const type = typeParam === "ALL" ? undefined : (typeParam || "RECEIVED");
   const customerId = searchParams.get("customerId");
   const supplierId = searchParams.get("supplierId");
   const branchId = searchParams.get("branchId") || undefined;
@@ -53,7 +54,7 @@ export async function GET(request: Request) {
 
     const paymentWhere: any = {
       businessId: context.businessId,
-      type,
+      ...(type ? { type } : {}),
     };
 
     if (activeBranchId) {

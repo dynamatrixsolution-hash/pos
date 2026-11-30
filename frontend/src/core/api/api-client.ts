@@ -1312,6 +1312,14 @@ export class CustomerEndpoints extends BaseApiClient {
       method: "DELETE",
     });
   }
+
+  async getCustomerLedger(id: string) {
+    return this.request<{ customer: any; ledger: any[] }>(`/api/v1/ledger/customer/${encodeURIComponent(id)}`);
+  }
+
+  async getSupplierLedger(id: string) {
+    return this.request<{ supplier: any; ledger: any[] }>(`/api/v1/ledger/supplier/${encodeURIComponent(id)}`);
+  }
 }
 
 // ==========================================
@@ -1400,13 +1408,36 @@ export class FinancialEndpoints extends BaseApiClient {
     });
   }
 
+  async getIncomes(params?: {
+    search?: string;
+    categoryId?: string;
+    branchId?: string;
+    startDate?: string;
+    endDate?: string;
+    page?: number;
+    limit?: number;
+  }) {
+    const query = new URLSearchParams();
+    if (params?.search) query.set("search", params.search);
+    if (params?.categoryId) query.set("categoryId", params.categoryId);
+    if (params?.branchId) query.set("branchId", params.branchId);
+    if (params?.startDate) query.set("startDate", params.startDate);
+    if (params?.endDate) query.set("endDate", params.endDate);
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.limit) query.set("limit", String(params.limit));
+    const qs = query.toString();
+    return this.request<any>(`/api/v1/income${qs ? `?${qs}` : ""}`);
+  }
+
   async getPayments(params?: {
-    type: "RECEIVED" | "SENT";
+    type?: "RECEIVED" | "SENT" | "ALL";
     search?: string;
     customerId?: string;
     supplierId?: string;
     branchId?: string;
     method?: string;
+    startDate?: string;
+    endDate?: string;
     page?: number;
     limit?: number;
   }) {
@@ -1416,7 +1447,9 @@ export class FinancialEndpoints extends BaseApiClient {
     if (params?.customerId) query.set("customerId", params.customerId);
     if (params?.supplierId) query.set("supplierId", params.supplierId);
     if (params?.branchId) query.set("branchId", params.branchId);
-    if (params?.method) query.set("method", params.method);
+    if (params?.method && params.method !== "ALL") query.set("method", params.method);
+    if (params?.startDate) query.set("startDate", params.startDate);
+    if (params?.endDate) query.set("endDate", params.endDate);
     if (params?.page) query.set("page", String(params.page));
     if (params?.limit) query.set("limit", String(params.limit));
     const qs = query.toString();
@@ -1804,6 +1837,77 @@ export class ReportEndpoints extends BaseApiClient {
       method: "POST",
       body: JSON.stringify(payload),
     });
+  }
+
+  async getShifts(params?: { branchId?: string; status?: string; startDate?: string; endDate?: string }) {
+    const query = new URLSearchParams();
+    if (params?.branchId) query.set("branchId", params.branchId);
+    if (params?.status && params.status !== "ALL") query.set("status", params.status);
+    if (params?.startDate) query.set("startDate", params.startDate);
+    if (params?.endDate) query.set("endDate", params.endDate);
+    const qs = query.toString();
+    return this.request<any>(`/api/v1/reports/shifts${qs ? `?${qs}` : ""}`);
+  }
+
+  async getShiftSummary(params?: { branchId?: string; startDate?: string; endDate?: string }) {
+    const query = new URLSearchParams();
+    if (params?.branchId) query.set("branchId", params.branchId);
+    if (params?.startDate) query.set("startDate", params.startDate);
+    if (params?.endDate) query.set("endDate", params.endDate);
+    const qs = query.toString();
+    return this.request<any>(`/api/v1/reports/shifts/summary${qs ? `?${qs}` : ""}`);
+  }
+
+  async getShiftVariances(params?: { branchId?: string; type?: string; startDate?: string; endDate?: string }) {
+    const query = new URLSearchParams();
+    if (params?.branchId) query.set("branchId", params.branchId);
+    if (params?.type && params.type !== "ALL") query.set("type", params.type);
+    if (params?.startDate) query.set("startDate", params.startDate);
+    if (params?.endDate) query.set("endDate", params.endDate);
+    const qs = query.toString();
+    return this.request<any>(`/api/v1/reports/shifts/variances${qs ? `?${qs}` : ""}`);
+  }
+
+  async getCashMovements(params?: { branchId?: string; type?: string; startDate?: string; endDate?: string }) {
+    const query = new URLSearchParams();
+    if (params?.branchId) query.set("branchId", params.branchId);
+    if (params?.type && params.type !== "ALL") query.set("type", params.type);
+    if (params?.startDate) query.set("startDate", params.startDate);
+    if (params?.endDate) query.set("endDate", params.endDate);
+    const qs = query.toString();
+    return this.request<any>(`/api/v1/reports/cash-movements${qs ? `?${qs}` : ""}`);
+  }
+
+  async getAgingReport(params?: { type?: "receivables" | "payables" | "all"; creditDays?: number; branchId?: string }) {
+    const query = new URLSearchParams();
+    if (params?.type) query.set("type", params.type);
+    if (params?.creditDays !== undefined) query.set("creditDays", String(params.creditDays));
+    if (params?.branchId && params.branchId !== "ALL") query.set("branchId", params.branchId);
+    const qs = query.toString();
+    return this.request<any>(`/api/v1/reports/aging${qs ? `?${qs}` : ""}`);
+  }
+
+  async getIssueHistory(params?: { branchId?: string; kind?: string; startDate?: string; endDate?: string }) {
+    const query = new URLSearchParams();
+    if (params?.branchId && params.branchId !== "ALL") query.set("branchId", params.branchId);
+    if (params?.kind && params.kind !== "ALL") query.set("kind", params.kind);
+    if (params?.startDate) query.set("startDate", params.startDate);
+    if (params?.endDate) query.set("endDate", params.endDate);
+    const qs = query.toString();
+    return this.request<any>(`/api/v1/reports/issue-history${qs ? `?${qs}` : ""}`);
+  }
+
+  async getAnalyticsReport(params: {
+    section: "control_audit" | "menu_hours" | "hotel_summary";
+    branchId?: string;
+    startDate?: string;
+    endDate?: string;
+  }) {
+    const query = new URLSearchParams({ section: params.section });
+    if (params.branchId && params.branchId !== "ALL") query.set("branchId", params.branchId);
+    if (params.startDate) query.set("startDate", params.startDate);
+    if (params.endDate) query.set("endDate", params.endDate);
+    return this.request<any>(`/api/v1/reports/analytics?${query.toString()}`);
   }
 }
 

@@ -41,7 +41,37 @@ export async function GET(request: Request) {
     ]);
 
     return NextResponse.json({ notifications, unreadCount });
-  } catch (error) {
+  } catch (error: any) {
+    // Graceful fallback if DB has not yet applied newer Notification columns (P2022)
+    if (error?.code === "P2022") {
+      try {
+        const { searchParams } = new URL(request.url);
+        const limitRaw = parseInt(searchParams.get("limit") || "25", 10);
+        const limit = Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 50) : 25;
+        const [notifications, unreadCount] = await Promise.all([
+          db.notification.findMany({
+            where: { businessId: context.businessId },
+            select: {
+              id: true,
+              businessId: true,
+              title: true,
+              message: true,
+              type: true,
+              isRead: true,
+              createdAt: true,
+            },
+            orderBy: { createdAt: "desc" },
+            take: limit,
+          }),
+          db.notification.count({
+            where: { businessId: context.businessId, isRead: false },
+          }),
+        ]);
+        return NextResponse.json({ notifications, unreadCount });
+      } catch (fallbackErr) {
+        console.error("GET /api/v1/notifications fallback error:", fallbackErr);
+      }
+    }
     console.error("GET /api/v1/notifications error:", error);
     return NextResponse.json({ error: "Failed to load notifications" }, { status: 500 });
   }

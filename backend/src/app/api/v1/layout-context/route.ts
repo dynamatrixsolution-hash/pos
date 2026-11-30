@@ -30,14 +30,27 @@ export async function GET() {
         },
         orderBy: { name: "asc" },
       }),
-      db.notification.findMany({
-        where: {
-          businessId,
-          isRead: false,
-        },
-        orderBy: { createdAt: "desc" },
-        take: 5,
-      }),
+      db.notification
+        .findMany({
+          where: {
+            businessId,
+            isRead: false,
+          },
+          select: {
+            id: true,
+            title: true,
+            message: true,
+            type: true,
+            isRead: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+        })
+        .catch((err) => {
+          console.warn("layout-context notification lookup fallback:", err?.code || err?.message);
+          return [];
+        }),
       db.subscription.findUnique({
         where: { businessId },
         select: {

@@ -18,6 +18,9 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const branchId = searchParams.get("branchId") || undefined;
   const categoryId = searchParams.get("categoryId") || undefined;
+  const startDateStr = searchParams.get("startDate");
+  const endDateStr = searchParams.get("endDate");
+  const search = searchParams.get("search") || "";
   const page = parseInt(searchParams.get("page") || "1", 10);
   const limit = parseInt(searchParams.get("limit") || "20", 10);
   const skip = (page - 1) * limit;
@@ -30,6 +33,31 @@ export async function GET(request: Request) {
 
     if (branchId) where.branchId = branchId;
     if (categoryId) where.categoryId = categoryId;
+    if (startDateStr || endDateStr) {
+      where.createdAt = {};
+      if (startDateStr) {
+        const start = new Date(startDateStr);
+        if (!isNaN(start.getTime())) {
+          start.setHours(0, 0, 0, 0);
+          where.createdAt.gte = start;
+        }
+      }
+      if (endDateStr) {
+        const end = new Date(endDateStr);
+        if (!isNaN(end.getTime())) {
+          end.setHours(23, 59, 59, 999);
+          where.createdAt.lte = end;
+        }
+      }
+    }
+    if (search.trim()) {
+      const q = search.trim();
+      where.OR = [
+        { reference: { contains: q, mode: "insensitive" } },
+        { description: { contains: q, mode: "insensitive" } },
+        { category: { name: { contains: q, mode: "insensitive" } } },
+      ];
+    }
 
     const summaryWhere: any = {
       businessId: context.businessId,

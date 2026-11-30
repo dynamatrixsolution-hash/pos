@@ -1,7 +1,7 @@
 import { AccountingReportContainer } from "@/features/reports/presentation/AccountingReportContainer";
 
 export const metadata = {
-  title: "Accounting & Profit & Loss | Merosathi POS",
+  title: "Accounting & Tax Reports | RestroInn",
   description: "Income statement, operating margins, cost of goods and balance sheet summary",
 };
 

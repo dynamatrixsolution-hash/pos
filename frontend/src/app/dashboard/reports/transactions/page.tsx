@@ -1,7 +1,7 @@
 import { TransactionsReportContainer } from "@/features/reports/presentation/TransactionsReportContainer";
 
 export const metadata = {
-  title: "Transactions Ledger | Merosathi POS",
+  title: "Transaction Reports | RestroInn",
   description: "Complete chronological ledger of sales, purchases, expenses and payments",
 };
 

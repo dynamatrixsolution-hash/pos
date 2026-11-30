@@ -74,16 +74,44 @@ export async function GET(request: Request) {
         createdAt: { gte: startDate, lte: endDate },
         saleId: { not: null },
         method: { not: "CREDIT" },
-        sale: { branchId: authorizedBranch },
+        ...(authorizedBranch ? { sale: { branchId: authorizedBranch } } : {}),
       },
       _sum: {
         amount: true,
+      },
+      _count: {
+        id: true,
       },
     });
 
     const salesByPaymentMethod = salesPayments.map((p) => ({
       method: p.method,
       amount: Number(p._sum.amount || 0),
+      count: p._count.id || 0,
+    }));
+
+    // Cash & Bank flow by method and direction (for Cash/Bank Book Lite)
+    const allPaymentsByMethod = await db.payment.groupBy({
+      by: ["method", "type"],
+      where: {
+        businessId: context.businessId,
+        createdAt: { gte: startDate, lte: endDate },
+        method: { not: "CREDIT" },
+        ...(authorizedBranch ? { branchId: authorizedBranch } : {}),
+      },
+      _sum: {
+        amount: true,
+      },
+      _count: {
+        id: true,
+      },
+    });
+
+    const cashAndBankBook = allPaymentsByMethod.map((p) => ({
+      method: p.method,
+      type: p.type,
+      amount: Number(p._sum.amount || 0),
+      count: p._count.id || 0,
     }));
 
     // 2. Purchases Aggregates
@@ -297,6 +325,7 @@ export async function GET(request: Request) {
         grossProfit,
         netProfit,
       },
+      cashAndBankBook,
       topProducts,
     });
   } catch (error: any) {

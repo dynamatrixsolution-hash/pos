@@ -50,10 +50,15 @@ export const RestaurantReportsContainer: React.FC = () => {
     loadData();
   }, []);
 
-  const totalSales = Number(data?.totalFoodSales) || 0;
-  const totalCogs = Number(data?.totalCogs) || 0;
+  const totalSales = Number(data?.summary?.totalFoodSales ?? data?.totalFoodSales) || 0;
+  const totalCogs = Number(data?.summary?.totalIngredientCogs ?? data?.summary?.totalCogs ?? data?.totalCogs) || 0;
   const grossProfit = Math.max(0, totalSales - totalCogs);
   const foodCostPct = totalSales > 0 ? (totalCogs / totalSales) * 100 : 0;
+  const dishRows: any[] = Array.isArray(data?.cogsBreakdown)
+    ? data.cogsBreakdown
+    : data?.cogsByDish
+    ? Object.entries(data.cogsByDish).map(([dishId, dish]: any) => ({ id: dishId, ...dish }))
+    : [];
 
   return (
     <div className="space-y-4 p-4 md:p-6 bg-[#F7F3EC] min-h-screen text-[#292320]">
@@ -192,16 +197,16 @@ export const RestaurantReportsContainer: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#D8CEC1]/60">
-              {data?.cogsByDish && Object.keys(data.cogsByDish).length > 0 ? (
-                Object.entries(data.cogsByDish).map(([dishId, dish]: any) => {
-                  const rev = Number(dish.revenue) || 0;
-                  const cogs = Number(dish.totalCogs) || 0;
+              {dishRows.length > 0 ? (
+                dishRows.map((dish: any, idx: number) => {
+                  const rev = Number(dish.revenue ?? dish.totalRevenue ?? 0);
+                  const cogs = Number(dish.totalCogs ?? dish.cogs ?? dish.ingredientCost ?? 0);
                   const marginPct = rev > 0 ? ((rev - cogs) / rev) * 100 : 0;
 
                   return (
-                    <tr key={dishId} className="hover:bg-[#F7F3EC]/50 transition-colors">
-                      <td className="px-3.5 py-3 font-bold text-[#292320]">{dish.name}</td>
-                      <td className="px-3.5 py-3 text-right tabular-nums">{dish.quantity || 1}</td>
+                    <tr key={dish.id || dish.dishName || idx} className="hover:bg-[#F7F3EC]/50 transition-colors">
+                      <td className="px-3.5 py-3 font-bold text-[#292320]">{dish.name || dish.dishName || "Dish"}</td>
+                      <td className="px-3.5 py-3 text-right tabular-nums">{dish.quantity || dish.unitsSold || 1}</td>
                       <td className="px-3.5 py-3 text-right font-mono font-bold text-[#292320] tabular-nums">
                         {formatNPR(rev)}
                       </td>

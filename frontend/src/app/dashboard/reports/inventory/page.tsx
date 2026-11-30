@@ -1,7 +1,7 @@
 import { InventoryReportContainer } from "@/features/reports/presentation/InventoryReportContainer";
 
 export const metadata = {
-  title: "Inventory & Stock Valuation Report | Merosathi POS",
+  title: "Inventory Reports | RestroInn",
   description: "Stock levels, valuation at cost basis, catalog metrics and reorder warnings",
 };
 
