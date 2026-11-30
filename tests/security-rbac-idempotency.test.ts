@@ -28,7 +28,9 @@ vi.mock("@/lib/db", () => ({
 
 import { requireRoles, ROLE_GROUPS, normalizeRole } from "../backend/src/lib/api-helper";
 import { hasPermission } from "../backend/src/lib/rbac";
+import { resolvePackageType, resolveEnabledModules } from "../backend/src/lib/module-gatekeeper";
 import { canAccessRoute, canAccessRouteWithModules } from "../frontend/src/lib/rbac";
+import { resolveTenantDomain, defaultModulesForDomain } from "../frontend/src/lib/business-domain";
 import { safeErrorMessage } from "../backend/src/lib/security";
 import { runWithOptionalIdempotency } from "../backend/src/lib/commerce-transaction";
 
@@ -152,6 +154,39 @@ describe("Backend Security: RBAC, Error Sanitization & Optional Idempotency", ()
       expect(
         canAccessRouteWithModules("MANAGER", "/dashboard/subscriptions", { MANAGER: ["settings"] })
       ).toBe(false);
+    });
+
+    it("resolves RESTAURANT, HOTEL, and BOTH business domains and enabledModules accurately", () => {
+      expect(resolvePackageType("BOTH")).toBe("BOTH");
+      expect(resolvePackageType("HOTEL")).toBe("HOTEL");
+      expect(resolvePackageType("Hotel & stay")).toBe("HOTEL");
+      expect(resolvePackageType("RESTAURANT")).toBe("RESTAURANT");
+      expect(resolvePackageType("CAFE")).toBe("RESTAURANT");
+
+      expect(resolveEnabledModules("RESTAURANT")).toEqual(["POS", "TABLES", "MENU", "KDS"]);
+      expect(resolveEnabledModules("HOTEL")).toEqual(["ROOMS", "RESERVATIONS", "HOUSEKEEPING", "FOLIOS"]);
+      expect(resolveEnabledModules("BOTH")).toContain("ROOMS");
+      expect(resolveEnabledModules("BOTH")).toContain("POS");
+
+      const restDomain = resolveTenantDomain({ packageType: "RESTAURANT" });
+      expect(restDomain.hasRestaurant).toBe(true);
+      expect(restDomain.hasHotel).toBe(false);
+      expect(restDomain.isRestaurantOnly).toBe(true);
+
+      const hotelDomain = resolveTenantDomain({ packageType: "HOTEL" });
+      expect(hotelDomain.hasHotel).toBe(true);
+      expect(hotelDomain.hasRestaurant).toBe(false);
+      expect(hotelDomain.isHotelOnly).toBe(true);
+
+      const bothDomain = resolveTenantDomain({ packageType: "BOTH" });
+      expect(bothDomain.hasHotel).toBe(true);
+      expect(bothDomain.hasRestaurant).toBe(true);
+
+      expect(defaultModulesForDomain("HOTEL").hotelRooms).toBe(true);
+      expect(defaultModulesForDomain("HOTEL").kdsKitchen).toBe(false);
+      expect(defaultModulesForDomain("RESTAURANT").hotelRooms).toBe(false);
+      expect(defaultModulesForDomain("BOTH").hotelRooms).toBe(true);
+      expect(defaultModulesForDomain("BOTH").kdsKitchen).toBe(true);
     });
   });
 

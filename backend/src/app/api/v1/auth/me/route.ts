@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionContext, authErrorResponse } from "@/lib/api-helper";
+import { resolvePackageType, resolveEnabledModules } from "@/lib/module-gatekeeper";
 
 export async function GET() {
   const session = await getSessionContext();
@@ -15,12 +16,27 @@ export async function GET() {
       role: true,
       businessId: true,
       branchId: true,
-      business: { select: { name: true } },
+      business: {
+        select: {
+          name: true,
+          settings: true,
+          subscription: { select: { packageType: true, enabledModules: true } },
+        },
+      },
       branch: { select: { name: true } },
     },
   });
 
   if (!user) return authErrorResponse();
+
+  const bizSettings = (user.business?.settings as any) || {};
+  const packageType = resolvePackageType(
+    user.business?.subscription?.packageType || bizSettings.businessType
+  );
+  const enabledModules = resolveEnabledModules(
+    packageType,
+    user.business?.subscription?.enabledModules
+  );
 
   return NextResponse.json({
     authenticated: true,
@@ -33,6 +49,8 @@ export async function GET() {
       businessName: user.business?.name ?? "RestroInn",
       branchId: session.branchId,
       branchName: user.branch?.name ?? null,
+      packageType,
+      enabledModules,
     },
   });
 }

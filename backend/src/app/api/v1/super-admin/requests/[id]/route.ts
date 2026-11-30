@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionContext, authErrorResponse, roleErrorResponse, safeErrorMessage } from "@/lib/api-helper";
 import { logPlatformAudit } from "@/lib/platform-audit";
-import { PACKAGE_DEFAULT_MODULES } from "@/lib/module-gatekeeper";
+import { PACKAGE_DEFAULT_MODULES, resolvePackageType, resolveEnabledModules } from "@/lib/module-gatekeeper";
 
 export async function GET(
   request: Request,
@@ -118,19 +118,17 @@ export async function POST(
         return NextResponse.json({ error: `Business with URL slug '${reqItem.slug}' already exists.` }, { status: 400 });
       }
 
-      // Map business type to package type
-      let packageType = "RESTAURANT";
-      const bTypeUpper = (reqItem.businessType || "").toUpperCase();
-      if (bTypeUpper.includes("HOTEL") && (bTypeUpper.includes("REST") || bTypeUpper.includes("BOTH"))) {
-        packageType = "BOTH";
-      } else if (bTypeUpper.includes("HOTEL") || bTypeUpper.includes("STAY")) {
-        packageType = "HOTEL";
-      }
-
+      const packageType = resolvePackageType(overrides?.packageType || reqItem.businessType);
       const planToUse = overrides?.plan || reqItem.plan || "STARTER";
       const durationMonthsToUse = overrides?.durationMonths || reqItem.durationMonths || 12;
-      const defaultModules = PACKAGE_DEFAULT_MODULES[packageType] || PACKAGE_DEFAULT_MODULES.RESTAURANT;
-      const modulesToUse = overrides?.enabledModules || (Array.isArray(reqItem.selectedModules) ? reqItem.selectedModules : defaultModules);
+      const modulesToUse = resolveEnabledModules(
+        packageType,
+        Array.isArray(overrides?.enabledModules)
+          ? overrides.enabledModules
+          : Array.isArray(reqItem.selectedModules)
+          ? (reqItem.selectedModules as string[])
+          : null
+      );
       const limitsToUse = overrides?.customLimits || reqItem.customLimits || {};
 
       const userLimit = limitsToUse.users || (planToUse === "ENTERPRISE" ? 25 : planToUse === "PROFESSIONAL" ? 10 : 5);

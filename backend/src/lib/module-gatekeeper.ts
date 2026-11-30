@@ -12,11 +12,40 @@ export type HospitalityModule =
   | "FOLIOS"
   | "ROOM_SERVICE";
 
-export const PACKAGE_DEFAULT_MODULES: Record<string, HospitalityModule[]> = {
+export type BusinessPackageType = "RESTAURANT" | "HOTEL" | "BOTH";
+
+export const PACKAGE_DEFAULT_MODULES: Record<BusinessPackageType, HospitalityModule[]> = {
   RESTAURANT: ["POS", "TABLES", "MENU", "KDS"],
   HOTEL: ["ROOMS", "RESERVATIONS", "HOUSEKEEPING", "FOLIOS"],
   BOTH: ["POS", "TABLES", "MENU", "KDS", "ROOMS", "RESERVATIONS", "HOUSEKEEPING", "FOLIOS", "ROOM_SERVICE"],
 };
+
+/**
+ * Single source of truth for mapping any businessType / packageType string to a valid package.
+ */
+export function resolvePackageType(raw?: string | null): BusinessPackageType {
+  const upper = String(raw || "").trim().toUpperCase();
+  if (upper === "BOTH" || (upper.includes("HOTEL") && (upper.includes("REST") || upper.includes("CAFE")))) {
+    return "BOTH";
+  }
+  if (upper === "HOTEL" || upper.includes("HOTEL") || upper.includes("STAY") || upper.includes("RESORT")) {
+    return "HOTEL";
+  }
+  return "RESTAURANT";
+}
+
+/**
+ * Resolves enabled hospitality modules from explicit overrides or package defaults.
+ */
+export function resolveEnabledModules(
+  packageType: BusinessPackageType,
+  explicitModules?: string[] | null
+): string[] {
+  if (Array.isArray(explicitModules) && explicitModules.length > 0) {
+    return Array.from(new Set(explicitModules));
+  }
+  return [...PACKAGE_DEFAULT_MODULES[packageType]];
+}
 
 export interface TenantAccessEvaluation {
   allowed: boolean;
@@ -72,9 +101,8 @@ export async function evaluateTenantModuleAccess(
     };
   }
 
-  const packageType = sub.packageType || "RESTAURANT";
-  const defaultModules = PACKAGE_DEFAULT_MODULES[packageType] || PACKAGE_DEFAULT_MODULES.RESTAURANT;
-  const enabledModules = sub.enabledModules && sub.enabledModules.length > 0 ? sub.enabledModules : defaultModules;
+  const packageType = resolvePackageType(sub.packageType);
+  const enabledModules = resolveEnabledModules(packageType, sub.enabledModules);
 
   // 2. Check subscription status & grace period
   const now = new Date();

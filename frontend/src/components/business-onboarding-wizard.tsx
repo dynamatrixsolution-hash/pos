@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Notify } from "@/lib/notify";
 import { apiClient } from "@/core/api/api-client";
+import { BUSINESS_TYPE_OPTIONS, defaultModulesForDomain, BusinessDomain } from "@/lib/business-domain";
 import {
   Building,
   CheckCircle,
@@ -57,7 +58,7 @@ export default function BusinessOnboardingWizard({
     businessName: "",
     slug: "",
     logo: "",
-    businessType: "RETAIL",
+    businessType: "RESTAURANT" as BusinessDomain,
     currency: "NPR",
     taxNumber: "",
     phone: "",
@@ -493,19 +494,23 @@ export default function BusinessOnboardingWizard({
                 {/* BUSINESS TYPE SELECTION CARDS */}
                 <div className="space-y-2 sm:col-span-2">
                   <label className="text-[10px] font-bold text-[#71675E] uppercase tracking-wider block">
-                    Business Industry Type
+                    Business Type
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {[
-                      { id: "RETAIL", label: "Retail & Supermarket", desc: "Grocery, fashion, electronics, retail POS" },
-                      { id: "PHARMACY", label: "Pharmacy & Healthcare", desc: "Medicine batches, expiry dates, drug search" },
-                      { id: "RESTAURANT", label: "Restaurant & Cafe", desc: "Table billing, kitchen orders, waiter app" },
-                      { id: "WHOLESALE", label: "Wholesale & Trading", desc: "Bulk pricing, customer credit, ledger logs" },
-                    ].map((item) => (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {BUSINESS_TYPE_OPTIONS.map((item) => (
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => setFormData({ ...formData, businessType: item.id })}
+                        onClick={() =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            businessType: item.id,
+                            selectedModules: {
+                              ...prev.selectedModules,
+                              ...defaultModulesForDomain(item.id),
+                            },
+                          }))
+                        }
                         className={`flex flex-col text-left p-3.5 border rounded-md transition-all cursor-pointer ${
                           formData.businessType === item.id
                             ? "border-[#6B2837] bg-[#FAF4ED] ring-2 ring-[#6B2837]/20"

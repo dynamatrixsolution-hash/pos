@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { apiClient } from "@/core/api/api-client";
+import { BusinessDomain, resolveTenantDomain } from "@/lib/business-domain";
 
 interface SettingsContextType {
   currencySymbol: string;
@@ -12,6 +13,11 @@ interface SettingsContextType {
   businessName: string;
   businessType: string;
   propertyType: string;
+  packageType: BusinessDomain;
+  hasHotel: boolean;
+  hasRestaurant: boolean;
+  isHotelOnly: boolean;
+  isRestaurantOnly: boolean;
   phone: string;
   address: string;
   panNumber: string;
@@ -42,7 +48,12 @@ const SettingsContext = React.createContext<SettingsContextType>({
   enableVat: true,
   businessName: "",
   businessType: "RESTAURANT",
-  propertyType: "BOTH",
+  propertyType: "RESTAURANT",
+  packageType: "RESTAURANT",
+  hasHotel: false,
+  hasRestaurant: true,
+  isHotelOnly: false,
+  isRestaurantOnly: true,
   phone: "",
   address: "",
   panNumber: "",
@@ -73,7 +84,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [enableVat, setEnableVat] = React.useState(true);
   const [businessName, setBusinessName] = React.useState("");
   const [businessType, setBusinessType] = React.useState("RESTAURANT");
-  const [propertyType, setPropertyType] = React.useState("BOTH");
+  const [propertyType, setPropertyType] = React.useState("RESTAURANT");
+  const [domainState, setDomainState] = React.useState(() =>
+    resolveTenantDomain({ packageType: "RESTAURANT" })
+  );
   const [phone, setPhone] = React.useState("");
   const [address, setAddress] = React.useState("");
   const [panNumber, setPanNumber] = React.useState("");
@@ -104,10 +118,15 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         setTaxName(data.taxConfig.taxName || "VAT");
       }
       const meta = data.settings || {};
-      const resolvedType = meta.businessType || meta.propertyType || "BOTH";
+      const resolvedDomain = resolveTenantDomain({
+        packageType: data.subscription?.packageType,
+        businessType: meta.businessType || meta.propertyType,
+        enabledModules: data.subscription?.enabledModules,
+      });
       setCurrencySymbol(meta.currencySymbol || "Rs. ");
-      setBusinessType(resolvedType);
-      setPropertyType(meta.propertyType || resolvedType);
+      setBusinessType(resolvedDomain.domain);
+      setPropertyType(resolvedDomain.domain);
+      setDomainState(resolvedDomain);
       setPanNumber(meta.panNumber || "");
       setVatNumber(meta.vatNumber || "");
       setEnableVat(meta.enableVat ?? true);
@@ -149,6 +168,11 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         businessName,
         businessType,
         propertyType,
+        packageType: domainState.domain,
+        hasHotel: domainState.hasHotel,
+        hasRestaurant: domainState.hasRestaurant,
+        isHotelOnly: domainState.isHotelOnly,
+        isRestaurantOnly: domainState.isRestaurantOnly,
         phone,
         address,
         panNumber,

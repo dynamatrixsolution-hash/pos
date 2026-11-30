@@ -4,7 +4,7 @@ import { getSessionContext, authErrorResponse, roleErrorResponse, safeErrorMessa
 import { pepperPassword } from "@/lib/security";
 import { logPlatformAudit } from "@/lib/platform-audit";
 import { dispatchNotification } from "@/lib/notifications";
-import { PACKAGE_DEFAULT_MODULES, HospitalityModule } from "@/lib/module-gatekeeper";
+import { PACKAGE_DEFAULT_MODULES, HospitalityModule, resolvePackageType, resolveEnabledModules } from "@/lib/module-gatekeeper";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 
@@ -96,12 +96,8 @@ export async function GET(
     const balanceDue = Math.max(0, totalInvoiced - totalPaid);
 
     // Compute active modules
-    const packageType = business.subscription?.packageType || "RESTAURANT";
-    const defaultModules = PACKAGE_DEFAULT_MODULES[packageType] || PACKAGE_DEFAULT_MODULES.RESTAURANT;
-    const enabledModules =
-      business.subscription?.enabledModules && business.subscription.enabledModules.length > 0
-        ? business.subscription.enabledModules
-        : defaultModules;
+    const packageType = resolvePackageType(business.subscription?.packageType);
+    const enabledModules = resolveEnabledModules(packageType, business.subscription?.enabledModules);
 
     return NextResponse.json({
       business: {
@@ -747,9 +743,12 @@ export async function PUT(
       };
 
       const existingSettings = (business.settings as any) || {};
+      const resolvedPackageType = businessType
+        ? resolvePackageType(businessType)
+        : resolvePackageType(existingSettings.businessType || business.subscription?.packageType);
       const newSettings = {
         ...existingSettings,
-        businessType: businessType || existingSettings.businessType || "RESTAURANT",
+        businessType: resolvedPackageType,
         logo: logo !== undefined ? (logo ? logo.trim() : null) : business.logo,
       };
 
@@ -773,6 +772,17 @@ export async function PUT(
           taxConfig: newTaxConfig,
         },
       });
+
+      // Keep subscription packageType & default modules synced when businessType changes
+      if (businessType && business.subscription && business.subscription.packageType !== resolvedPackageType) {
+        await db.subscription.update({
+          where: { id: business.subscription.id },
+          data: {
+            packageType: resolvedPackageType,
+            enabledModules: resolveEnabledModules(resolvedPackageType),
+          },
+        });
+      }
 
       await logPlatformAudit({
         actorId: context.userId,

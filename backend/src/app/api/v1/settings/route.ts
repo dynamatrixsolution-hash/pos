@@ -97,6 +97,12 @@ export async function GET() {
         currency: true,
         taxConfig: true,
         settings: true,
+        subscription: {
+          select: {
+            packageType: true,
+            enabledModules: true,
+          },
+        },
       },
     });
 

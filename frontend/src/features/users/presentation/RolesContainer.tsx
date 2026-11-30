@@ -5,6 +5,7 @@ import { Shield, Check, RotateCcw } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { toast } from "@/components/toast";
 import { DEFAULT_ROLE_MODULES } from "@/lib/rbac";
+import { useSettings } from "@/components/settings-provider";
 
 type EditableRole =
   | "OWNER"
@@ -112,13 +113,40 @@ const MODULES = [
 
 export function RolesContainer() {
   const { data: session } = useSession();
+  const { hasHotel, hasRestaurant } = useSettings();
   const userRole = String((session?.user as any)?.role || "").toUpperCase();
   const isOwner = ["OWNER", "SUPER_ADMIN", "ADMIN"].includes(userRole);
 
-  const [selectedRole, setSelectedRole] = useState<EditableRole>("WAITER");
+  const visibleRoles = React.useMemo(
+    () =>
+      (Object.keys(ROLE_META) as EditableRole[]).filter((role) => {
+        if (!hasHotel && (role === "FRONT_DESK" || role === "HOUSEKEEPING")) return false;
+        if (!hasRestaurant && (role === "WAITER" || role === "KITCHEN")) return false;
+        return true;
+      }),
+    [hasHotel, hasRestaurant]
+  );
+
+  const visibleModules = React.useMemo(
+    () =>
+      MODULES.filter((mod) => {
+        if (!hasHotel && (mod.key === "hotel" || mod.key === "housekeeping")) return false;
+        if (!hasRestaurant && (mod.key === "restaurant" || mod.key === "kds")) return false;
+        return true;
+      }),
+    [hasHotel, hasRestaurant]
+  );
+
+  const [selectedRole, setSelectedRole] = useState<EditableRole>("OWNER");
   const [roleModules, setRoleModules] = useState<Record<string, string[]>>(DEFAULT_ROLE_MODULES);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!visibleRoles.includes(selectedRole) && visibleRoles.length > 0) {
+      setSelectedRole(visibleRoles[0]);
+    }
+  }, [visibleRoles, selectedRole]);
 
   useEffect(() => {
     void (async () => {
@@ -198,10 +226,13 @@ export function RolesContainer() {
 
       {/* Role Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {(Object.keys(ROLE_META) as EditableRole[]).map((role) => {
+        {visibleRoles.map((role) => {
           const isSelected = selectedRole === role;
           const meta = ROLE_META[role];
-          const count = (roleModules[role] || DEFAULT_ROLE_MODULES[role]).length;
+          const allowedSet = new Set(visibleModules.map((m) => m.key));
+          const count = (role === "OWNER" ? visibleModules.map((m) => m.key) : roleModules[role] || DEFAULT_ROLE_MODULES[role]).filter((k) =>
+            allowedSet.has(k)
+          ).length;
           return (
             <button
               key={role}
@@ -289,7 +320,7 @@ export function RolesContainer() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {MODULES.map((mod) => {
+            {visibleModules.map((mod) => {
               const enabled = selectedRole === "OWNER" || activeModules.includes(mod.key);
               return (
                 <button
@@ -342,9 +373,12 @@ export function RolesContainer() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EEE7DD]">
-              {(Object.keys(ROLE_META) as EditableRole[]).map((role) => {
+              {visibleRoles.map((role) => {
                 const meta = ROLE_META[role];
-                const mods = role === "OWNER" ? MODULES.map((m) => m.key) : roleModules[role] || DEFAULT_ROLE_MODULES[role] || [];
+                const allowedSet = new Set(visibleModules.map((m) => m.key));
+                const mods = (role === "OWNER" ? visibleModules.map((m) => m.key) : roleModules[role] || DEFAULT_ROLE_MODULES[role] || []).filter((k) =>
+                  allowedSet.has(k)
+                );
                 return (
                   <tr
                     key={role}
@@ -356,7 +390,7 @@ export function RolesContainer() {
                     <td className="py-3 px-5 font-semibold text-[#292320] whitespace-nowrap">{meta.title}</td>
                     <td className="py-3 px-4 text-[#292320] whitespace-nowrap">{meta.branchScope}</td>
                     <td className="py-3 px-4 text-[#71675E] whitespace-nowrap">{meta.actionLevel}</td>
-                    <td className="py-3 px-4 text-[#292320] tabular-nums">{mods.length} / {MODULES.length}</td>
+                    <td className="py-3 px-4 text-[#292320] tabular-nums">{mods.length} / {visibleModules.length}</td>
                     <td className="py-3 px-5 text-[#71675E]">{meta.mobileTabs}</td>
                   </tr>
                 );

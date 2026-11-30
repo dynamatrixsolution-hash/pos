@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Notify } from "@/lib/notify";
 import { apiClient } from "@/core/api/api-client";
+import { BUSINESS_TYPE_OPTIONS, defaultModulesForDomain, BusinessDomain } from "@/lib/business-domain";
 
 interface FormData {
   businessName: string;
@@ -343,62 +344,36 @@ export default function RegisterPage() {
                       Business type
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1 bg-[#FAF7F2] border border-[#CDC4B7] rounded-lg">
-                      <label
-                        className={`flex items-center gap-2 px-3 py-2 rounded-md cursor-pointer transition-colors ${
-                          formData.businessType === "RESTAURANT"
-                            ? "bg-[#FFFCF7] shadow-xs border border-[#D5CEC2]"
-                            : "hover:bg-white/60"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="businessType"
-                          checked={formData.businessType === "RESTAURANT"}
-                          onChange={() => setFormData({ ...formData, businessType: "RESTAURANT" })}
-                          className="accent-[#6A2635] w-4 h-4 cursor-pointer"
-                        />
-                        <span className="text-xs sm:text-[13px] font-semibold text-[#1F1915]">
-                          Restaurant & café
-                        </span>
-                      </label>
-
-                      <label
-                        className={`flex items-center gap-2 px-3 py-2 rounded-md cursor-pointer transition-colors ${
-                          formData.businessType === "HOTEL"
-                            ? "bg-[#FFFCF7] shadow-xs border border-[#D5CEC2]"
-                            : "hover:bg-white/60"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="businessType"
-                          checked={formData.businessType === "HOTEL"}
-                          onChange={() => setFormData({ ...formData, businessType: "HOTEL" })}
-                          className="accent-[#6A2635] w-4 h-4 cursor-pointer"
-                        />
-                        <span className="text-xs sm:text-[13px] font-semibold text-[#1F1915]">
-                          Hotel & stay
-                        </span>
-                      </label>
-
-                      <label
-                        className={`flex items-center gap-2 px-3 py-2 rounded-md cursor-pointer transition-colors ${
-                          formData.businessType === "BOTH"
-                            ? "bg-[#FFFCF7] shadow-xs border border-[#D5CEC2]"
-                            : "hover:bg-white/60"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="businessType"
-                          checked={formData.businessType === "BOTH"}
-                          onChange={() => setFormData({ ...formData, businessType: "BOTH" })}
-                          className="accent-[#6A2635] w-4 h-4 cursor-pointer"
-                        />
-                        <span className="text-xs sm:text-[13px] font-semibold text-[#1F1915]">
-                          Hotel + restaurant
-                        </span>
-                      </label>
+                      {BUSINESS_TYPE_OPTIONS.map((opt) => (
+                        <label
+                          key={opt.id}
+                          className={`flex items-center gap-2 px-3 py-2 rounded-md cursor-pointer transition-colors ${
+                            formData.businessType === opt.id
+                              ? "bg-[#FFFCF7] shadow-xs border border-[#D5CEC2]"
+                              : "hover:bg-white/60"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="businessType"
+                            checked={formData.businessType === opt.id}
+                            onChange={() =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                businessType: opt.id as BusinessDomain,
+                                selectedModules: {
+                                  ...prev.selectedModules,
+                                  ...defaultModulesForDomain(opt.id),
+                                },
+                              }))
+                            }
+                            className="accent-[#6A2635] w-4 h-4 cursor-pointer"
+                          />
+                          <span className="text-xs sm:text-[13px] font-semibold text-[#1F1915]">
+                            {opt.label}
+                          </span>
+                        </label>
+                      ))}
                     </div>
                   </div>
 

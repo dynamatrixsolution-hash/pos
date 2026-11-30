@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionContext, authErrorResponse, roleErrorResponse } from "@/lib/api-helper";
 import { pepperPassword } from "@/lib/security";
+import { resolvePackageType, resolveEnabledModules } from "@/lib/module-gatekeeper";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 
@@ -163,11 +164,8 @@ export async function POST(request: Request) {
     }
 
     const passwordHash = await bcrypt.hash(pepperPassword(password), 10);
-    const resolvedPackageType =
-      packageType ||
-      (["RESTAURANT", "HOTEL", "BOTH"].includes(businessType.toUpperCase())
-        ? businessType.toUpperCase()
-        : "RESTAURANT");
+    const resolvedPackageType = resolvePackageType(packageType || businessType);
+    const resolvedEnabledModules = resolveEnabledModules(resolvedPackageType);
 
     const transaction = await db.$transaction(async (tx) => {
       // 1. Create Business
@@ -182,7 +180,7 @@ export async function POST(request: Request) {
           logo: logo || null,
           taxConfig: { taxName: taxNumber ? "PAN/VAT" : "VAT", rate: 10, taxNumber },
           settings: {
-            businessType: businessType || "RETAIL",
+            businessType: resolvedPackageType,
             logo: logo || null,
             currencySymbol: currency === "NPR" ? "Rs. " : currency === "INR" ? "₹" : "$",
             enableVat: true,
@@ -209,6 +207,7 @@ export async function POST(request: Request) {
           status: "ACTIVE",
           billingCycle: billingCycle.toUpperCase(),
           packageType: resolvedPackageType,
+          enabledModules: resolvedEnabledModules,
           startDate: new Date(),
           endDate: subEndDate,
           userLimit,

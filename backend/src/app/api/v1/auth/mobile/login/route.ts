@@ -5,17 +5,16 @@ import { safeErrorMessage, VALID_SYSTEM_ROLES } from "@/lib/api-helper";
 import { normalizeRole } from "@/lib/rbac";
 import { signMobileTokens } from "@/lib/mobile-jwt";
 import { verifyPasswordSecurely } from "@/lib/security";
+import { resolvePackageType, resolveEnabledModules } from "@/lib/module-gatekeeper";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Valid email is required"),
   password: z.string().min(1, "Password is required"),
 });
-
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const parsed = loginSchema.parse(body);
-
     const user = await db.user.findUnique({
       where: { email: parsed.email.toLowerCase() },
       select: {
@@ -33,7 +32,8 @@ export async function POST(req: Request) {
             name: true,
             status: true,
             deletedAt: true,
-            subscription: { select: { status: true } },
+            settings: true,
+            subscription: { select: { status: true, packageType: true, enabledModules: true } },
           },
         },
         branch: { select: { id: true, name: true } },
@@ -78,6 +78,14 @@ export async function POST(req: Request) {
     }
 
     const tokens = signMobileTokens(user.id, user.businessId);
+    const bizSettings = (user.business?.settings as any) || {};
+    const packageType = resolvePackageType(
+      user.business?.subscription?.packageType || bizSettings.businessType
+    );
+    const enabledModules = resolveEnabledModules(
+      packageType,
+      user.business?.subscription?.enabledModules
+    );
 
     return NextResponse.json({
       ...tokens,
@@ -90,6 +98,8 @@ export async function POST(req: Request) {
         businessName: user.business?.name ?? "RestroInn",
         branchId: resolvedBranchId,
         branchName: resolvedBranchName,
+        packageType,
+        enabledModules,
       },
     });
   } catch (error: any) {

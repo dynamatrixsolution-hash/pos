@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "@/components/toast";
 import { apiClient } from "@/core/api/api-client";
+import { useSettings } from "@/components/settings-provider";
 
 interface UserItem {
   id: string;
@@ -79,8 +80,19 @@ const inputClass =
 
 export default function UsersClient() {
   const { data: session } = useSession();
+  const { hasHotel, hasRestaurant } = useSettings();
   const activeUserRole = String((session?.user as any)?.role || "CASHIER").toUpperCase();
   const isOwnerOrAdmin = ["OWNER", "SUPER_ADMIN", "ADMIN"].includes(activeUserRole);
+
+  const availableRoleOptions = useMemo(
+    () =>
+      ROLE_OPTIONS.filter((r) => {
+        if (!hasHotel && (r.value === "FRONT_DESK" || r.value === "HOUSEKEEPING")) return false;
+        if (!hasRestaurant && (r.value === "WAITER" || r.value === "KITCHEN")) return false;
+        return true;
+      }),
+    [hasHotel, hasRestaurant]
+  );
 
   const [users, setUsers] = useState<UserItem[]>([]);
   const [branches, setBranches] = useState<BranchItem[]>([]);
@@ -110,7 +122,7 @@ export default function UsersClient() {
   } = useForm<UserInputs>({
     resolver: zodResolver(userSchema),
     defaultValues: {
-      role: "WAITER",
+      role: hasRestaurant ? "WAITER" : hasHotel ? "FRONT_DESK" : "CASHIER",
       branchId: "",
     },
   });
@@ -156,7 +168,7 @@ export default function UsersClient() {
       email: "",
       password: "",
       phone: "",
-      role: "WAITER",
+      role: hasRestaurant ? "WAITER" : hasHotel ? "FRONT_DESK" : "CASHIER",
       branchId: branches.length === 1 ? branches[0].id : "",
     });
     setIsModalOpen(true);
@@ -288,7 +300,7 @@ export default function UsersClient() {
             className="h-9 px-3 rounded-[4px] border border-[#D8CEC1] bg-[#FFFCF7] text-xs font-medium text-[#292320] focus:border-[#6B2837] focus:outline-none cursor-pointer"
           >
             <option value="ALL">All Roles ({users.length})</option>
-            {ROLE_OPTIONS.map((r) => (
+            {availableRoleOptions.map((r) => (
               <option key={r.value} value={r.value}>
                 {ROLE_LABELS[r.value]}
               </option>
@@ -495,7 +507,7 @@ export default function UsersClient() {
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-[#292320]">System Role</label>
                   <select {...register("role")} className={`${inputClass} cursor-pointer`}>
-                    {ROLE_OPTIONS.map((r) => (
+                    {availableRoleOptions.map((r) => (
                       <option key={r.value} value={r.value}>
                         {r.label}
                       </option>

@@ -10,6 +10,7 @@ import { apiClient } from "@/core/api/api-client";
 import { useVisibilityPolling } from "@/hooks/use-visibility-polling";
 import { navigationConfig, NavItem, Role } from "@/lib/nav-config";
 import { canAccessRouteWithModules } from "@/lib/rbac";
+import { resolveTenantDomain } from "@/lib/business-domain";
 import { isFirebaseWebConfigured, registerWebPushToken, subscribeForegroundPush } from "@/lib/firebase-client";
 import { playNotificationChime, showBrowserNotification, vibrateMobile } from "@/lib/notification-alert";
 import { toast } from "@/components/toast";
@@ -401,43 +402,95 @@ export default function DashboardShellClient({
   const [showSearchDropdown, setShowSearchDropdown] = React.useState(false);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
-  const frequentServices = React.useMemo(() => [
-    {
-      name: "Restaurant POS Terminal",
-      desc: "Process table, takeaway & delivery orders and settle bills",
-      href: "/dashboard/restaurant/pos?view=menu",
-      icon: ShoppingCart,
-      color: "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400",
-    },
-    {
-      name: "Menu Management",
-      desc: "Manage restaurant menu dishes, prices, categories & recipes",
-      href: "/dashboard/products",
-      icon: Package,
-      color: "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400",
-    },
-    {
-      name: "Daily Sales Report",
-      desc: "Track margins, total VAT collected, cost breakdown",
-      href: "/dashboard/reports/daily",
-      icon: TrendingUp,
-      color: "bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400",
-    },
-    {
-      name: "Record Expense",
-      desc: "Log daily outward operations cost",
-      href: "/dashboard/expenses",
-      icon: Coins,
-      color: "bg-rose-500/10 text-rose-500 dark:bg-rose-500/20 dark:text-rose-450",
-    },
-    {
-      name: "Outstanding Balances",
-      desc: "Track payables and client credits limit",
-      href: "/dashboard/reports/outstanding",
-      icon: Clock,
-      color: "bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400",
-    },
-  ], []);
+  const [businessType, setBusinessType] = React.useState<string>(
+    subscription?.packageType || "RESTAURANT"
+  );
+
+  React.useEffect(() => {
+    apiClient.settings
+      .getSettings()
+      .then((data) => {
+        const resolved = data?.subscription?.packageType || data?.settings?.businessType;
+        if (resolved) {
+          setBusinessType(String(resolved).toUpperCase());
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const tenantDomain = React.useMemo(
+    () =>
+      resolveTenantDomain({
+        packageType: subscription?.packageType,
+        businessType,
+        enabledModules: subscription?.enabledModules,
+      }),
+    [subscription?.packageType, businessType, subscription?.enabledModules]
+  );
+
+  const frequentServices = React.useMemo(() => {
+    const items: Array<{ name: string; desc: string; href: string; icon: any; color: string }> = [];
+    if (tenantDomain.hasRestaurant) {
+      items.push(
+        {
+          name: "Restaurant POS Terminal",
+          desc: "Process table, takeaway & delivery orders and settle bills",
+          href: "/dashboard/restaurant/pos?view=menu",
+          icon: ShoppingCart,
+          color: "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400",
+        },
+        {
+          name: "Menu Management",
+          desc: "Manage restaurant menu dishes, prices, categories & recipes",
+          href: "/dashboard/products",
+          icon: Package,
+          color: "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400",
+        }
+      );
+    }
+    if (tenantDomain.hasHotel) {
+      items.push(
+        {
+          name: "Rooms & Tape Chart",
+          desc: "Manage room availability, reservations & check-in/out",
+          href: "/dashboard/hotel/rooms",
+          icon: Building2,
+          color: "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400",
+        },
+        {
+          name: "Guest Folios & Billing",
+          desc: "Review room charges, payments & guest checkout",
+          href: "/dashboard/hotel/folios",
+          icon: CreditCard,
+          color: "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400",
+        }
+      );
+    }
+    items.push(
+      {
+        name: "Daily Sales Report",
+        desc: "Track margins, total VAT collected, cost breakdown",
+        href: "/dashboard/reports/daily",
+        icon: TrendingUp,
+        color: "bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400",
+      },
+      {
+        name: "Record Expense",
+        desc: "Log daily outward operations cost",
+        href: "/dashboard/expenses",
+        icon: Coins,
+        color: "bg-rose-500/10 text-rose-500 dark:bg-rose-500/20 dark:text-rose-450",
+      },
+      {
+        name: "Outstanding Balances",
+        desc: "Track payables and client credits limit",
+        href: "/dashboard/reports/outstanding",
+        icon: Clock,
+        color: "bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400",
+      }
+    );
+    return items;
+  }, [tenantDomain.hasHotel, tenantDomain.hasRestaurant]);
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -711,36 +764,29 @@ export default function DashboardShellClient({
     branches.find((b) => b.id === user.branchId) || branches[0] || null
   );
 
-  const [businessType, setBusinessType] = React.useState<string>("BOTH");
-
-  React.useEffect(() => {
-    apiClient.settings
-      .getSettings()
-      .then((data) => {
-        if (data?.settings?.businessType) {
-          setBusinessType(data.settings.businessType.toUpperCase());
-        }
-      })
-      .catch(() => {});
-  }, []);
-  
   // Filter navigation by user role, active features and business type
   const effectiveRoleStr = user.role === "ADMIN" ? "OWNER" : user.role;
   const userRole = (effectiveRoleStr as Role) || "CASHIER";
 
-  // Enforce dynamic owner-configured roleModules on route navigation
+  // Enforce tenant domain boundaries & dynamic owner-configured roleModules on route navigation
   React.useEffect(() => {
-    if (!pathname) return;
+    if (!pathname || userRole === "SUPER_ADMIN") return;
+    if (!tenantDomain.hasHotel && pathname.startsWith("/dashboard/hotel")) {
+      router.replace("/dashboard");
+      return;
+    }
+    if (!tenantDomain.hasRestaurant && pathname.startsWith("/dashboard/restaurant")) {
+      router.replace("/dashboard");
+      return;
+    }
     if (!canAccessRouteWithModules(userRole, pathname, roleModules)) {
       router.replace("/dashboard/unauthorized");
     }
-  }, [pathname, userRole, roleModules, router]);
+  }, [pathname, userRole, roleModules, tenantDomain.hasHotel, tenantDomain.hasRestaurant, router]);
 
   const allowedNavigation = React.useMemo(() => {
     const isOwner = userRole === "OWNER";
-    const effectiveDomain = (subscription?.packageType || businessType || "RESTAURANT").toUpperCase();
-    const isHotelOnly = effectiveDomain === "HOTEL";
-    const isRestaurantOnly = effectiveDomain === "RESTAURANT" || effectiveDomain === "CAFE";
+    const { hasHotel, hasRestaurant, isHotelOnly } = tenantDomain;
     const hasModuleOverrides = Boolean(features?.__hasModuleEntitlements);
 
     const coreFeatures = [
@@ -774,14 +820,25 @@ export default function DashboardShellClient({
       return nav.roles.includes(userRole);
     };
 
+    const RESTAURANT_ONLY_TITLES = new Set([
+      "Restaurant",
+      "Menu Management",
+      "Tables & Cabins",
+      "Generate Menu QR",
+      "Category & Unit",
+    ]);
+
     return navigationConfig
       .filter((item) => {
         // 1. Role / Owner-configured module permission check
         if (!isAllowedByRole(item)) return false;
 
         // 2. Business Type / Package Domain checks
-        if (isRestaurantOnly && item.title === "Hotel & Stays") return false;
-        if (isHotelOnly && (item.title === "Tables & Cabins" || item.title === "Generate Menu QR")) return false;
+        if (userRole !== "SUPER_ADMIN") {
+          if (!hasHotel && item.title === "Hotel & Stays") return false;
+          if (!hasRestaurant && RESTAURANT_ONLY_TITLES.has(item.title)) return false;
+          if (isHotelOnly && (item.title === "Tables & Cabins" || item.title === "Generate Menu QR")) return false;
+        }
 
         // 3. Super Admin per-tenant module entitlements (instant sync)
         if (userRole !== "SUPER_ADMIN" && hasModuleOverrides) {
@@ -828,7 +885,7 @@ export default function DashboardShellClient({
         }
         return item;
       });
-  }, [userRole, features, businessType, subscription?.packageType, roleModules]);
+  }, [userRole, features, tenantDomain, roleModules]);
 
   const searchItems = React.useMemo(() => {
     const items: Array<{ name: string; href: string; parent?: string }> = [];

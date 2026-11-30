@@ -88,7 +88,7 @@ const CARD = "bg-[#FFFCF7] border border-[#D8CEC1] rounded-lg shadow-none";
 
 export default function DashboardPage() {
   const { data: session, status: sessionStatus } = useSession();
-  const { currencySymbol } = useSettings();
+  const { currencySymbol, hasHotel, hasRestaurant } = useSettings();
   const userRole = (session?.user as any)?.role;
 
   const [metrics, setMetrics] = React.useState<DashboardMetrics | null>(null);
@@ -324,23 +324,33 @@ export default function DashboardPage() {
           </div>
         </Link>
 
-        {/* Live Hospitality Occupancy */}
+        {/* Live Hospitality Occupancy (Rooms for Hotel/Both, Dining Tables for Restaurant-only) */}
         <Link
-          href="/dashboard/hotel/rooms"
+          href={hasHotel ? "/dashboard/hotel/rooms" : "/dashboard/restaurant/tables"}
           className={`${CARD} p-4 transition-all hover:border-[#2563EB] hover:bg-[#FAFCFE] group cursor-pointer flex flex-col justify-between min-h-[118px]`}
         >
           <div className="flex items-center justify-between gap-2">
             <div className="h-9 w-9 rounded-md bg-[#EFF6FF] border border-[#DBEAFE] text-[#2563EB] flex items-center justify-center shrink-0">
-              <BedDouble className="h-4 w-4" />
+              {hasHotel ? <BedDouble className="h-4 w-4" /> : <UtensilsCrossed className="h-4 w-4" />}
             </div>
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EFF6FF] text-[#2563EB] border border-[#DBEAFE] tabular-nums">
-              {roomPct}% rooms
+              {hasHotel ? `${roomPct}% rooms` : `${tablePct}% tables`}
             </span>
           </div>
           <div className="mt-2.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#71675E]">Live Occupancy</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#71675E]">
+              {hasHotel ? "Live Occupancy" : "Live Tables"}
+            </div>
             <div className="mt-0.5 text-xl font-bold leading-tight tabular-nums text-[#292320] truncate">
-              {roomsOccupied} / {roomsTotal} <span className="text-xs font-normal text-[#71675E]">rooms</span>
+              {hasHotel ? (
+                <>
+                  {roomsOccupied} / {roomsTotal} <span className="text-xs font-normal text-[#71675E]">rooms</span>
+                </>
+              ) : (
+                <>
+                  {tablesOccupied} / {tablesTotal} <span className="text-xs font-normal text-[#71675E]">tables</span>
+                </>
+              )}
             </div>
           </div>
         </Link>
@@ -388,92 +398,135 @@ export default function DashboardPage() {
         </Link>
       </section>
 
-      {/* Quick Action Tiles Dock */}
+      {/* Quick Action Tiles Dock (Domain-filtered) */}
       <section aria-label="Quick access">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          {/* Restaurant POS */}
-          <Link
-            href="/dashboard/restaurant/pos?view=menu"
-            className={`${CARD} p-3 flex items-center gap-3 transition-all hover:border-[#D97706] hover:bg-[#FEF8EE]/30 group cursor-pointer min-h-[58px]`}
-          >
-            <div className="h-9 w-9 rounded-md bg-[#FEF8EE] border border-[#FDE8CC] text-[#D97706] flex items-center justify-center shrink-0">
-              <UtensilsCrossed className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-[#292320] truncate">Restaurant POS</div>
-              <div className="text-[10px] text-[#71675E] truncate">Tables & billing</div>
-            </div>
-          </Link>
-
-          {/* Rooms Tape Chart */}
-          <Link
-            href="/dashboard/hotel/rooms"
-            className={`${CARD} p-3 flex items-center gap-3 transition-all hover:border-[#2563EB] hover:bg-[#EFF6FF]/30 group cursor-pointer min-h-[58px]`}
-          >
-            <div className="h-9 w-9 rounded-md bg-[#EFF6FF] border border-[#DBEAFE] text-[#2563EB] flex items-center justify-center shrink-0">
-              <BedDouble className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-[#292320] truncate">Tape Chart</div>
-              <div className="text-[10px] text-[#71675E] truncate">Room rack & stays</div>
-            </div>
-          </Link>
-
-          {/* Guest Folios */}
-          <Link
-            href="/dashboard/hotel/folios"
-            className={`${CARD} p-3 flex items-center gap-3 transition-all hover:border-[#16A34A] hover:bg-[#EAF5EE]/30 group cursor-pointer min-h-[58px]`}
-          >
-            <div className="h-9 w-9 rounded-md bg-[#EAF5EE] border border-[#D1EAD8] text-[#16A34A] flex items-center justify-center shrink-0">
-              <Receipt className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-[#292320] truncate">Guest Folios</div>
-              <div className="text-[10px] text-[#71675E] truncate">Billing & checkout</div>
-            </div>
-          </Link>
-
-          {/* Kitchen Display */}
-          <Link
-            href="/dashboard/restaurant/kds"
-            className={`${CARD} p-3 flex items-center gap-3 transition-all hover:border-[#6B2837] hover:bg-[#FDF2F4]/30 group cursor-pointer min-h-[58px]`}
-          >
-            <div className="h-9 w-9 rounded-md bg-[#FDF2F4] border border-[#F8D2D9] text-[#6B2837] flex items-center justify-center shrink-0">
-              <Terminal className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-[#292320] truncate">Kitchen (KDS)</div>
-              <div className="text-[10px] text-[#71675E] truncate">Live order stations</div>
-            </div>
-          </Link>
-
-          {/* Purchases & Supply */}
-          <Link
-            href="/dashboard/purchases"
-            className={`${CARD} p-3 flex items-center gap-3 transition-all hover:border-[#7C3AED] hover:bg-[#F5F3FF]/30 group cursor-pointer min-h-[58px]`}
-          >
-            <div className="h-9 w-9 rounded-md bg-[#F5F3FF] border border-[#DDD6FE] text-[#7C3AED] flex items-center justify-center shrink-0">
-              <ShoppingCart className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-[#292320] truncate">Purchases</div>
-              <div className="text-[10px] text-[#71675E] truncate">Stock intake & POs</div>
-            </div>
-          </Link>
-
-          {/* Expenses */}
-          <Link
-            href="/dashboard/expenses"
-            className={`${CARD} p-3 flex items-center gap-3 transition-all hover:border-[#DC2626] hover:bg-[#FDF2F2]/30 group cursor-pointer min-h-[58px]`}
-          >
-            <div className="h-9 w-9 rounded-md bg-[#FDF2F2] border border-[#FBD5D5] text-[#DC2626] flex items-center justify-center shrink-0">
-              <CreditCard className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-[#292320] truncate">Expenses</div>
-              <div className="text-[10px] text-[#71675E] truncate">Vouchers & ledger</div>
-            </div>
-          </Link>
+          {[
+            ...(hasRestaurant
+              ? [
+                  {
+                    href: "/dashboard/restaurant/pos?view=menu",
+                    title: "Restaurant POS",
+                    desc: "Tables & billing",
+                    icon: UtensilsCrossed,
+                    badgeClass: "bg-[#FEF8EE] border-[#FDE8CC] text-[#D97706]",
+                    hoverClass: "hover:border-[#D97706] hover:bg-[#FEF8EE]/30",
+                  },
+                ]
+              : []),
+            ...(hasHotel
+              ? [
+                  {
+                    href: "/dashboard/hotel/rooms",
+                    title: "Tape Chart",
+                    desc: "Room rack & stays",
+                    icon: BedDouble,
+                    badgeClass: "bg-[#EFF6FF] border-[#DBEAFE] text-[#2563EB]",
+                    hoverClass: "hover:border-[#2563EB] hover:bg-[#EFF6FF]/30",
+                  },
+                  {
+                    href: "/dashboard/hotel/folios",
+                    title: "Guest Folios",
+                    desc: "Billing & checkout",
+                    icon: Receipt,
+                    badgeClass: "bg-[#EAF5EE] border-[#D1EAD8] text-[#16A34A]",
+                    hoverClass: "hover:border-[#16A34A] hover:bg-[#EAF5EE]/30",
+                  },
+                ]
+              : [
+                  {
+                    href: "/dashboard/restaurant/tables",
+                    title: "Tables & Floor",
+                    desc: "Floor plan & seating",
+                    icon: UtensilsCrossed,
+                    badgeClass: "bg-[#EAF5EE] border-[#D1EAD8] text-[#16A34A]",
+                    hoverClass: "hover:border-[#16A34A] hover:bg-[#EAF5EE]/30",
+                  },
+                  {
+                    href: "/dashboard/products",
+                    title: "Menu Items",
+                    desc: "Dishes & pricing",
+                    icon: Package,
+                    badgeClass: "bg-[#EFF6FF] border-[#DBEAFE] text-[#2563EB]",
+                    hoverClass: "hover:border-[#2563EB] hover:bg-[#EFF6FF]/30",
+                  },
+                ]),
+            ...(hasRestaurant
+              ? [
+                  {
+                    href: "/dashboard/restaurant/kds",
+                    title: "Kitchen (KDS)",
+                    desc: "Live order stations",
+                    icon: Terminal,
+                    badgeClass: "bg-[#FDF2F4] border-[#F8D2D9] text-[#6B2837]",
+                    hoverClass: "hover:border-[#6B2837] hover:bg-[#FDF2F4]/30",
+                  },
+                ]
+              : [
+                  {
+                    href: "/dashboard/hotel/reservations",
+                    title: "Reservations",
+                    desc: "Bookings & arrivals",
+                    icon: BedDouble,
+                    badgeClass: "bg-[#FDF2F4] border-[#F8D2D9] text-[#6B2837]",
+                    hoverClass: "hover:border-[#6B2837] hover:bg-[#FDF2F4]/30",
+                  },
+                  {
+                    href: "/dashboard/hotel/housekeeping",
+                    title: "Housekeeping",
+                    desc: "Room turnover queue",
+                    icon: Package,
+                    badgeClass: "bg-[#FEF8EE] border-[#FDE8CC] text-[#D97706]",
+                    hoverClass: "hover:border-[#D97706] hover:bg-[#FEF8EE]/30",
+                  },
+                ]),
+            ...(hasRestaurant
+              ? [
+                  {
+                    href: "/dashboard/purchases",
+                    title: "Purchases",
+                    desc: "Stock intake & POs",
+                    icon: ShoppingCart,
+                    badgeClass: "bg-[#F5F3FF] border-[#DDD6FE] text-[#7C3AED]",
+                    hoverClass: "hover:border-[#7C3AED] hover:bg-[#F5F3FF]/30",
+                  },
+                ]
+              : [
+                  {
+                    href: "/dashboard/hotel/stays",
+                    title: "In-House Stays",
+                    desc: "Active guests",
+                    icon: TrendingUp,
+                    badgeClass: "bg-[#F5F3FF] border-[#DDD6FE] text-[#7C3AED]",
+                    hoverClass: "hover:border-[#7C3AED] hover:bg-[#F5F3FF]/30",
+                  },
+                ]),
+            {
+              href: "/dashboard/expenses",
+              title: "Expenses",
+              desc: "Vouchers & ledger",
+              icon: CreditCard,
+              badgeClass: "bg-[#FDF2F2] border-[#FBD5D5] text-[#DC2626]",
+              hoverClass: "hover:border-[#DC2626] hover:bg-[#FDF2F2]/30",
+            },
+          ].map((tile) => {
+            const Icon = tile.icon;
+            return (
+              <Link
+                key={tile.href}
+                href={tile.href}
+                className={`${CARD} p-3 flex items-center gap-3 transition-all ${tile.hoverClass} group cursor-pointer min-h-[58px]`}
+              >
+                <div className={`h-9 w-9 rounded-md border flex items-center justify-center shrink-0 ${tile.badgeClass}`}>
+                  <Icon className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#292320] truncate">{tile.title}</div>
+                  <div className="text-[10px] text-[#71675E] truncate">{tile.desc}</div>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -625,101 +678,128 @@ export default function DashboardPage() {
 
         {/* Aside: Occupancy Progress & Inventory Health */}
         <aside className="min-w-0 space-y-4">
-          {/* Hospitality Occupancy Card with Apple Health Style Progress */}
+          {/* Hospitality Occupancy Card (Domain-aware: Rooms, Tables, or Both) */}
           <section className={`${CARD} p-4 sm:p-5`} aria-label="Occupancy and live floor capacity">
             <div className="flex items-center justify-between gap-3 border-b border-[#EEE7DD] pb-3">
               <h2 className="text-sm font-bold text-[#292320]">Live Capacity</h2>
               <div className="flex items-center gap-2 text-xs font-semibold">
-                <Link href="/dashboard/hotel/rooms" className="text-[#6B2837] hover:underline cursor-pointer">
-                  Rooms
-                </Link>
-                <span className="text-[#D8CEC1]">·</span>
-                <Link href="/dashboard/restaurant/tables" className="text-[#6B2837] hover:underline cursor-pointer">
-                  Tables
-                </Link>
+                {hasHotel && (
+                  <Link href="/dashboard/hotel/rooms" className="text-[#6B2837] hover:underline cursor-pointer">
+                    Rooms
+                  </Link>
+                )}
+                {hasHotel && hasRestaurant && <span className="text-[#D8CEC1]">·</span>}
+                {hasRestaurant && (
+                  <Link href="/dashboard/restaurant/tables" className="text-[#6B2837] hover:underline cursor-pointer">
+                    Tables
+                  </Link>
+                )}
               </div>
             </div>
 
             <div className="pt-3.5 space-y-4">
-              {/* Rooms Occupancy Meter */}
-              <div>
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="flex items-center gap-1.5 text-[#292320]">
-                    <BedDouble className="h-3.5 w-3.5 text-[#2563EB]" /> Hotel Rooms
-                  </span>
-                  <span className="tabular-nums font-bold text-[#2563EB]">
-                    {roomsOccupied} / {roomsTotal} ({roomPct}%)
-                  </span>
+              {/* Rooms Occupancy Meter (Hotel / Both only) */}
+              {hasHotel && (
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold">
+                    <span className="flex items-center gap-1.5 text-[#292320]">
+                      <BedDouble className="h-3.5 w-3.5 text-[#2563EB]" /> Hotel Rooms
+                    </span>
+                    <span className="tabular-nums font-bold text-[#2563EB]">
+                      {roomsOccupied} / {roomsTotal} ({roomPct}%)
+                    </span>
+                  </div>
+                  <div className="mt-2 h-2.5 w-full rounded-full bg-[#EEE7DD] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#2563EB] transition-all duration-500"
+                      style={{ width: `${roomPct}%` }}
+                    />
+                  </div>
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-[#71675E]">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
+                      Vacant: <strong className="text-[#292320] tabular-nums">{hospitalityStats?.rooms?.vacant ?? 0}</strong>
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full bg-[#D97706]" />
+                      Housekeeping: <strong className="text-[#292320] tabular-nums">{hospitalityStats?.rooms?.maintenance ?? 0}</strong>
+                    </span>
+                    {!hasRestaurant && (
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-[#2563EB]" />
+                        Active Stays: <strong className="text-[#292320] tabular-nums">{hospitalityStats?.activeStays ?? 0}</strong>
+                      </span>
+                    )}
+                  </div>
                 </div>
-                {/* Visual Progress Track */}
-                <div className="mt-2 h-2.5 w-full rounded-full bg-[#EEE7DD] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#2563EB] transition-all duration-500"
-                    style={{ width: `${roomPct}%` }}
-                  />
-                </div>
-                <div className="mt-2 flex items-center justify-between text-[11px] text-[#71675E]">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
-                    Vacant: <strong className="text-[#292320] tabular-nums">{hospitalityStats?.rooms?.vacant ?? 0}</strong>
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-[#D97706]" />
-                    Housekeeping: <strong className="text-[#292320] tabular-nums">{hospitalityStats?.rooms?.maintenance ?? 0}</strong>
-                  </span>
-                </div>
-              </div>
+              )}
 
-              {/* Dining Tables Occupancy Meter */}
-              <div className="border-t border-[#EEE7DD] pt-3.5">
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="flex items-center gap-1.5 text-[#292320]">
-                    <UtensilsCrossed className="h-3.5 w-3.5 text-[#16A34A]" /> Dining Tables
-                  </span>
-                  <span className="tabular-nums font-bold text-[#16A34A]">
-                    {tablesOccupied} / {tablesTotal} ({tablePct}%)
-                  </span>
+              {/* Dining Tables Occupancy Meter (Restaurant / Both only) */}
+              {hasRestaurant && (
+                <div className={hasHotel ? "border-t border-[#EEE7DD] pt-3.5" : ""}>
+                  <div className="flex items-center justify-between text-xs font-semibold">
+                    <span className="flex items-center gap-1.5 text-[#292320]">
+                      <UtensilsCrossed className="h-3.5 w-3.5 text-[#16A34A]" /> Dining Tables
+                    </span>
+                    <span className="tabular-nums font-bold text-[#16A34A]">
+                      {tablesOccupied} / {tablesTotal} ({tablePct}%)
+                    </span>
+                  </div>
+                  <div className="mt-2 h-2.5 w-full rounded-full bg-[#EEE7DD] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#16A34A] transition-all duration-500"
+                      style={{ width: `${tablePct}%` }}
+                    />
+                  </div>
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-[#71675E]">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
+                      Available: <strong className="text-[#292320] tabular-nums">{hospitalityStats?.tables?.available ?? 0}</strong>
+                    </span>
+                    {hasHotel ? (
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-[#2563EB]" />
+                        Active Stays: <strong className="text-[#292320] tabular-nums">{hospitalityStats?.activeStays ?? 0}</strong>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-[#6B2837]" />
+                        Occupied: <strong className="text-[#292320] tabular-nums">{tablesOccupied}</strong>
+                      </span>
+                    )}
+                  </div>
                 </div>
-                {/* Visual Progress Track */}
-                <div className="mt-2 h-2.5 w-full rounded-full bg-[#EEE7DD] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#16A34A] transition-all duration-500"
-                    style={{ width: `${tablePct}%` }}
-                  />
-                </div>
-                <div className="mt-2 flex items-center justify-between text-[11px] text-[#71675E]">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
-                    Available: <strong className="text-[#292320] tabular-nums">{hospitalityStats?.tables?.available ?? 0}</strong>
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-[#2563EB]" />
-                    Active Stays: <strong className="text-[#292320] tabular-nums">{hospitalityStats?.activeStays ?? 0}</strong>
-                  </span>
-                </div>
-              </div>
+              )}
             </div>
 
-            {/* Quick Action Navigation Buttons */}
+            {/* Quick Action Navigation Buttons (Domain-filtered) */}
             <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#EEE7DD] pt-3">
-              <Link
-                href="/dashboard/restaurant/tables"
-                className="h-8 rounded-md bg-[#F7F3EC] border border-[#D8CEC1] text-xs font-semibold text-[#292320] hover:bg-[#EEE7DD] flex items-center justify-center transition-colors cursor-pointer"
-              >
-                Floor Plan
-              </Link>
-              <Link
-                href="/dashboard/hotel/rooms"
-                className="h-8 rounded-md bg-[#F7F3EC] border border-[#D8CEC1] text-xs font-semibold text-[#292320] hover:bg-[#EEE7DD] flex items-center justify-center transition-colors cursor-pointer"
-              >
-                Tape Chart
-              </Link>
-              <Link
-                href="/dashboard/hotel/housekeeping"
-                className="h-8 rounded-md bg-[#F7F3EC] border border-[#D8CEC1] text-xs font-semibold text-[#292320] hover:bg-[#EEE7DD] flex items-center justify-center transition-colors cursor-pointer"
-              >
-                Housekeeping
-              </Link>
+              {(hasHotel && hasRestaurant
+                ? [
+                    { href: "/dashboard/restaurant/tables", label: "Floor Plan" },
+                    { href: "/dashboard/hotel/rooms", label: "Tape Chart" },
+                    { href: "/dashboard/hotel/housekeeping", label: "Housekeeping" },
+                  ]
+                : hasHotel
+                ? [
+                    { href: "/dashboard/hotel/rooms", label: "Tape Chart" },
+                    { href: "/dashboard/hotel/reservations", label: "Reservations" },
+                    { href: "/dashboard/hotel/housekeeping", label: "Housekeeping" },
+                  ]
+                : [
+                    { href: "/dashboard/restaurant/tables", label: "Floor Plan" },
+                    { href: "/dashboard/restaurant/pos?view=menu", label: "POS" },
+                    { href: "/dashboard/restaurant/kds", label: "Kitchen KDS" },
+                  ]
+              ).map((btn) => (
+                <Link
+                  key={btn.href}
+                  href={btn.href}
+                  className="h-8 rounded-md bg-[#F7F3EC] border border-[#D8CEC1] text-xs font-semibold text-[#292320] hover:bg-[#EEE7DD] flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  {btn.label}
+                </Link>
+              ))}
             </div>
           </section>
 
